@@ -1,0 +1,565 @@
+/* ========================================
+   LEADERBOARD PAGE
+======================================== */
+
+.lb-page {
+  --lb-bg: #08091d;
+  --lb-panel: #14162b;
+  --lb-border: #ffffff12;
+  --lb-gold: #ffc43c;
+  --lb-purple: #a78bfa;
+  --lb-green: #4ade80;
+  --lb-muted: #8490ac;
+  --lb-white: #f4f4ff;
+
+  min-height: 100vh;
+  padding: 45px max(24px, calc((100vw - 1150px) / 2));
+  background: radial-gradient(ellipse at 80% 0%, #242044 0%, transparent 45%), var(--lb-bg);
+  color: var(--lb-white);
+  font-family: Arial, sans-serif;
+  box-sizing: border-box;
+}
+
+.lb-page *,
+.lb-page *::before,
+.lb-page *::after {
+  box-sizing: border-box;
+}
+
+.lb-page [hidden] {
+  display: none !important;
+}
+
+/* ========================================
+   HEADER
+======================================== */
+
+.lb-header {
+  margin-bottom: 30px;
+}
+
+.lb-eyebrow {
+  display: block;
+  color: var(--lb-purple);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.lb-header h1 {
+  margin: 10px 0;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(48px, 7vw, 88px);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.95;
+  letter-spacing: -1px;
+}
+
+.lb-header h1 span {
+  color: var(--lb-gold);
+}
+
+.lb-header p {
+  margin: 16px 0 0;
+  color: var(--lb-muted);
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+
+/* ========================================
+   TABS
+======================================== */
+
+.lb-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 22px;
+  padding: 5px;
+  border: 1px solid var(--lb-border);
+  background: #101225;
+}
+
+.lb-tab {
+  min-height: 52px;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--lb-muted);
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.lb-tab:hover {
+  background: #ffffff08;
+  color: white;
+}
+
+.lb-tab.active {
+  background: var(--lb-purple);
+  color: var(--lb-bg);
+}
+
+/* ========================================
+   PERSONAL RANK
+======================================== */
+
+.lb-personal-rank {
+  margin-bottom: 24px;
+}
+
+.lb-profile-card {
+  position: relative;
+  overflow: hidden;
+  padding: 25px;
+  border: 1px solid var(--lb-border);
+  border-left: 4px solid var(--rank-color);
+  background: linear-gradient(120deg, #1c1e36, #121426);
+}
+
+.lb-profile-top {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.lb-profile-info {
+  flex: 1;
+}
+
+.lb-profile-info h2 {
+  margin: 7px 0;
+  color: white;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 34px;
+  font-weight: 900;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.lb-profile-points {
+  color: var(--rank-color);
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 48px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.lb-profile-points small {
+  font-size: 20px;
+}
+
+.lb-global-position {
+  display: block;
+  margin-top: 8px;
+  color: var(--lb-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+/* ========================================
+   RANK BADGES
+======================================== */
+
+.lb-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--rank-color);
+  white-space: nowrap;
+}
+
+.lb-rank-badge svg {
+  width: 26px;
+  height: 32px;
+  overflow: visible;
+}
+
+.lb-rank-badge span {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+}
+
+.lb-badge-outer {
+  fill: var(--rank-color);
+  fill-opacity: 0.12;
+  stroke: var(--rank-color);
+  stroke-width: 2;
+}
+
+.lb-badge-inner {
+  fill: var(--rank-color);
+  fill-opacity: 0.22;
+}
+
+.lb-badge-star {
+  fill: var(--rank-color);
+}
+
+.lb-rank-badge-large {
+  flex-direction: column;
+  justify-content: center;
+  min-width: 110px;
+  gap: 6px;
+}
+
+.lb-rank-badge-large svg {
+  width: 95px;
+  height: 110px;
+  filter: drop-shadow(0 0 15px var(--rank-color));
+}
+
+.lb-rank-badge-large span {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+/* ========================================
+   RANK PROGRESS
+======================================== */
+
+.lb-progress-section {
+  margin: 24px 0;
+}
+
+.lb-progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  color: var(--rank-color);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.lb-progress-track {
+  height: 8px;
+  overflow: hidden;
+  background: #303549;
+}
+
+.lb-progress-fill {
+  height: 100%;
+  background: var(--rank-color);
+  transition: width 0.4s ease;
+}
+
+.lb-progress-section p {
+  margin: 10px 0 0;
+  color: var(--lb-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+/* ========================================
+   PLAYER STATISTICS
+======================================== */
+
+.lb-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lb-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 16px 8px;
+  background: #ffffff05;
+  border: 1px solid var(--lb-border);
+  text-align: center;
+}
+
+.lb-stat strong {
+  color: var(--lb-white);
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 30px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-stat span {
+  color: var(--lb-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+}
+
+/* ========================================
+   LEADERBOARD TABLE
+======================================== */
+
+.lb-board {
+  border: 1px solid var(--lb-border);
+  background: var(--lb-panel);
+}
+
+.lb-board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 25px;
+  border-bottom: 1px solid var(--lb-border);
+}
+
+.lb-board-header h2 {
+  margin: 7px 0 0;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 30px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.lb-online-label {
+  color: var(--lb-green);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.lb-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.lb-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.lb-multiplayer-table {
+  min-width: 780px;
+}
+
+.lb-table th {
+  padding: 14px 20px;
+  background: #101225;
+  color: var(--lb-muted);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.lb-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--lb-border);
+  color: #b8c0d6;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.lb-table tbody tr:hover {
+  background: #ffffff04;
+}
+
+.lb-table .lb-position {
+  color: var(--lb-muted);
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.lb-table .lb-position-1 {
+  color: #ffc43c;
+}
+
+.lb-table .lb-position-2 {
+  color: #b8c4d8;
+}
+
+.lb-table .lb-position-3 {
+  color: #cd9467;
+}
+
+.lb-player-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  font-weight: 800;
+}
+
+.lb-table .lb-points {
+  color: var(--lb-gold);
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.lb-points small {
+  color: var(--lb-muted);
+  font-size: 10px;
+}
+
+.lb-table .lb-win-rate {
+  color: var(--lb-green);
+}
+
+.lb-table .lb-me-row {
+  background: #a78bfa12;
+}
+
+.lb-me-row td:first-child {
+  box-shadow: inset 3px 0 var(--lb-purple);
+}
+
+.lb-you {
+  padding: 4px 5px;
+  background: #a78bfa22;
+  color: var(--lb-purple);
+  font-size: 8px;
+  font-weight: 900;
+}
+
+/* ========================================
+   LOADING / EMPTY STATE
+======================================== */
+
+.lb-loading {
+  padding: 65px 20px;
+  color: var(--lb-muted);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+.lb-empty {
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.lb-empty-icon {
+  margin-bottom: 15px;
+  font-size: 45px;
+}
+
+.lb-empty h3 {
+  margin: 10px 0;
+  color: var(--lb-white);
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 30px;
+  font-style: italic;
+}
+
+.lb-empty p {
+  color: var(--lb-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ========================================
+   BACK BUTTON
+======================================== */
+
+.lb-back {
+  margin-top: 24px;
+  padding: 14px 25px;
+  border: 1px solid #a78bfa55;
+  background: transparent;
+  color: var(--lb-white);
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.lb-back:hover {
+  background: var(--lb-purple);
+  color: var(--lb-bg);
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 900px) {
+  .lb-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .lb-page {
+    padding: 25px 15px;
+  }
+
+  .lb-header h1 {
+    font-size: 48px;
+  }
+
+  .lb-tab {
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+
+  .lb-profile-card {
+    padding: 16px;
+  }
+
+  .lb-profile-top {
+    gap: 14px;
+  }
+
+  .lb-rank-badge-large {
+    min-width: 80px;
+  }
+
+  .lb-rank-badge-large svg {
+    width: 70px;
+    height: 80px;
+  }
+
+  .lb-profile-points {
+    font-size: 40px;
+  }
+
+  .lb-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lb-board-header {
+    padding: 16px;
+  }
+
+  .lb-table {
+    min-width: 500px;
+  }
+
+  .lb-multiplayer-table {
+    min-width: 780px;
+  }
+
+  .lb-table th,
+  .lb-table td {
+    padding: 12px 14px;
+  }
+
+  .lb-back {
+    width: 100%;
+  }
+}

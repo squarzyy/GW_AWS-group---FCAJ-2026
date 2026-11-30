@@ -1,0 +1,488 @@
+/* MULTIPLAYER — PASS ME BRO */
+
+.multiplayer-page {
+  --mp-create: #8054c7;
+  --mp-join: #d97724;
+}
+
+.mp-rejoin-notice {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 22px;
+  border: 1px solid #ffc43c88;
+  border-left: 4px solid #ffc43c;
+  background: linear-gradient(110deg, #302718, #14162b 68%);
+  box-shadow: 0 10px 28px #0004;
+}
+
+.mp-rejoin-notice[hidden] { display: none; }
+
+.mp-rejoin-notice strong { display: block; color: #ffc43c; font-size: 13px; letter-spacing: 1.5px; }
+.mp-rejoin-notice span { display: block; margin-top: 5px; color: #aeb7d0; font-size: 12px; }
+
+.mp-rejoin-button {
+  flex: 0 0 auto;
+  padding: 11px 16px;
+  border: 1px solid #ffc43c;
+  background: #ffc43c;
+  color: #17121b;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+/* CARD COLOR THEMES */
+
+.multiplayer-page .mp-create-card {
+  --sport-accent: #8054c7;
+  --sport-surface: #30213f;
+  --sport-dark: #21172f;
+  --sport-art-color: #503275;
+}
+
+.multiplayer-page .mp-join-card {
+  --sport-accent: #d97724;
+  --sport-surface: #40291a;
+  --sport-dark: #302016;
+  --sport-art-color: #8c481b;
+}
+
+.multiplayer-page .mp-card {
+  cursor: default;
+  min-width: 0;
+  background: var(--sport-dark);
+  border-top-color: var(--sport-accent);
+}
+
+.multiplayer-page .mp-card .sport-card-content {
+  background: var(--sport-dark);
+}
+
+.multiplayer-page .mp-card:active {
+  transform: none;
+}
+
+.multiplayer-page .sport-card-title {
+  margin-bottom: 0;
+}
+
+.multiplayer-page .sport-card-description {
+  min-height: 45px;
+}
+
+.multiplayer-page .mp-card .sport-card-meta {
+  color: var(--sport-accent);
+}
+
+.multiplayer-page .mp-card .sport-info-dot {
+  background: var(--sport-accent);
+}
+
+.multiplayer-page .mp-card .sport-speed-line {
+  background: var(--sport-accent);
+}
+
+/* ONLINE INDICATOR */
+
+.multiplayer-page .mp-online-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade8040;
+}
+
+.multiplayer-page .mp-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px 6px 6px;
+  border: 1px solid #ffffff22;
+  background: #ffffff08;
+  color: #dfe5f5;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.multiplayer-page .mp-account:hover {
+  border-color: #ffffff55;
+  background: #ffffff12;
+}
+
+.mp-account-avatar {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #8b5cf6, #ec4899);
+  color: #fff;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.mp-account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* CARD ARTWORK */
+
+.multiplayer-page .sport-art {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.multiplayer-page .mp-create-card .sport-art {
+  background: linear-gradient(145deg, #15101e, #21172f 65%, #30213f);
+}
+
+.multiplayer-page .mp-join-card .sport-art {
+  background: linear-gradient(145deg, #1c1410, #302016 65%, #40291a);
+}
+
+.multiplayer-page .sport-art-cut {
+  background: var(--sport-art-color);
+  opacity: .15;
+}
+
+.multiplayer-page .sport-court {
+  color: #c3c7d5;
+  opacity: .12;
+}
+
+.multiplayer-page .sport-art-number {
+  opacity: .7;
+}
+
+.multiplayer-page .sport-art-label {
+  z-index: 6;
+}
+
+/* CHARACTERS */
+
+.mp-team {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  transition: transform .35s ease;
+}
+
+.multiplayer-page .mp-card:hover .mp-team {
+  transform: scale(1.04);
+}
+
+.mp-player {
+  position: absolute;
+  bottom: -8%;
+  display: block;
+  object-fit: contain;
+  image-rendering: pixelated;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* CREATE ROOM — CYAN CHARACTER */
+
+.mp-captain {
+  left: 26%;
+  bottom: -8%;
+  width: 48%;
+  height: 100%;
+  z-index: 3;
+  filter: sepia(1) saturate(5) hue-rotate(165deg) brightness(1.1) drop-shadow(8px 12px 0 #0006);
+}
+
+.mp-captain-ball {
+  position: absolute;
+  bottom: 19%;
+  right: 23%;
+  width: 14%;
+  height: auto;
+  z-index: 4;
+  object-fit: contain;
+  image-rendering: pixelated;
+  transform: rotate(-20deg);
+  filter: drop-shadow(4px 6px 0 #0005);
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.mp-captain-tag {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  z-index: 5;
+  padding: 5px 14px;
+  background: var(--mp-create);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  transform: translateX(-50%) skewX(-10deg);
+  box-shadow: 4px 4px 0 #0004;
+}
+
+/* JOIN ROOM — CHARACTER 1 CYAN */
+
+.mp-squad-left {
+  left: -5%;
+  bottom: -8%;
+  width: 48%;
+  height: 90%;
+  z-index: 2;
+  transform: rotate(-9deg);
+  filter: sepia(1) saturate(5) hue-rotate(165deg) brightness(1.1) drop-shadow(8px 10px 0 #0005);
+}
+
+/* JOIN ROOM — CHARACTER 2 GOLD */
+
+.mp-squad-center {
+  left: 26%;
+  bottom: -8%;
+  width: 48%;
+  height: 82%;
+  z-index: 3;
+  filter: sepia(1) saturate(5) hue-rotate(345deg) brightness(1.1) drop-shadow(8px 10px 0 #0006);
+}
+
+/* JOIN ROOM — CHARACTER 3 PINK */
+
+.mp-squad-right {
+  right: -5%;
+  bottom: -8%;
+  width: 48%;
+  height: 90%;
+  z-index: 2;
+  transform: rotate(9deg);
+  filter: sepia(1) saturate(5) hue-rotate(220deg) brightness(1.1) drop-shadow(-8px 10px 0 #0005);
+}
+
+/* JOIN ROOM BALL */
+
+.mp-squad-ball {
+  position: absolute;
+  top: 9%;
+  left: 43%;
+  width: 14%;
+  height: auto;
+  z-index: 4;
+  object-fit: contain;
+  image-rendering: pixelated;
+  transform: rotate(25deg);
+  filter: drop-shadow(4px 6px 0 #0005);
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.mp-squad-tag {
+  position: absolute;
+  bottom: 8%;
+  right: 5%;
+  z-index: 5;
+  padding: 6px 14px;
+  background: var(--mp-join);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  transform: skewX(-10deg);
+  box-shadow: 4px 4px 0 #0004;
+}
+
+/* ROOM ACTIONS */
+
+.mp-card-extra {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  margin-bottom: 14px;
+}
+
+.mp-extra-label {
+  color: #8996b3;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.mp-join-form {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+
+/* ROOM CODE INPUT */
+
+.mp-room-input {
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 12px 16px;
+  border: 1px solid #ffffff26;
+  outline: none;
+  border-radius: 0;
+  background: #08091d88;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.mp-room-input::placeholder {
+  color: #78859f;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+}
+
+.mp-room-input:focus {
+  border-color: var(--mp-join);
+  box-shadow: 0 0 0 3px #d9772415;
+}
+
+/* CREATE / JOIN BUTTONS */
+
+.mp-action {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+.multiplayer-page .mp-create-card .mp-action {
+  background: var(--mp-create);
+  color: #fff;
+}
+
+.multiplayer-page .mp-join-card .mp-action {
+  background: var(--mp-join);
+  color: #fff;
+}
+
+.multiplayer-page .mp-create-card .mp-action:hover {
+  background: #9268d5;
+}
+
+.multiplayer-page .mp-join-card .mp-action:hover {
+  background: #eb8b38;
+}
+
+.mp-action:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.mp-action:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* MULTIPLAYER STATUS */
+
+.mp-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 24px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--mp-create);
+  background: #ffffff05;
+}
+
+.mp-status p {
+  margin: 0;
+  color: #aeb7d0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ROOM STATE */
+
+.mp-room-state {
+  margin-top: 24px;
+  padding: 24px;
+  background: #10162d;
+  border: 1px solid #ffffff26;
+}
+
+.mp-room-state[hidden] {
+  display: none !important;
+}
+
+.mp-room-state h2 {
+  color: #ffc43c;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 38px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+.mp-room-state .page-back {
+  margin: 6px 10px 0 0;
+  border-radius: 0;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 800px) {
+
+  .multiplayer-page .sport-card-description {
+    min-height: auto;
+  }
+
+  .mp-status {
+    margin-top: 18px;
+  }
+
+  .mp-room-state {
+    padding: 18px;
+  }
+
+  .mp-captain-tag,
+  .mp-squad-tag {
+    font-size: 9px;
+    padding: 5px 10px;
+    letter-spacing: 1.5px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .mp-team,
+  .mp-room-input,
+  .mp-action {
+    transition: none;
+  }
+
+  .multiplayer-page .mp-card:hover .mp-team {
+    transform: none;
+  }
+
+}

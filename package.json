@@ -1,0 +1,26 @@
+{
+  "name": "pass-me-bro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
+    "build": "vite build",
+    "server": "node server/src/server.js",
+    "start": "concurrently --kill-others --names BACKEND,FRONTEND \"npm run server\" \"npm run dev\""
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "matter-js": "^0.20.0",
+    "phaser": "^4.0.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "mongodb": "^6.12.0",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "vite": "^6.1.0"
+  }
+}

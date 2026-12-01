@@ -7,7 +7,7 @@ chapter: false
 pre: " <b> 3.1. </b> "
 ---
 
-# Blog 1: Optimizing AWS Storage Costs with Amazon S3 Lifecycle: When Old Data Still Increases the Bill
+# Optimizing AWS Storage Costs with Amazon S3 Lifecycle: When Old Data Still Increases the Bill
 
 ## 1. Article Introduction
 

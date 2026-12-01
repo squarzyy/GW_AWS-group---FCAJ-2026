@@ -36,10 +36,6 @@ An illustrative policy may keep newly created data in S3 Standard, transition it
 
 Transition milestones are determined by the age of each Object. Applying these policies requires consideration of storage requirements, retrieval capabilities, and the limitations of each Storage Class.
 
-![Data lifecycle management diagram using Amazon S3 Lifecycle](architecture2.png)
-
-<p align="center"><em>Figure 2: Illustration of the data lifecycle management mechanism using Amazon S3 Lifecycle.</em></p>
-
 ### 2.2. Cost Optimization Through Storage Classes
 
 The article further analyzes the differences between Storage Classes and the factors affecting total storage costs on Amazon S3.
@@ -85,6 +81,10 @@ At the same time, factors such as data retrieval fees, minimum storage durations
 
 This knowledge contributes to developing more effective AWS resource management methods, particularly for applications that generate large amounts of data requiring long-term storage and access.
 
+
+**References:**
+
+**References:**
 ## 4. Published Article
 
 The research article was shared with the AWS Study Group community as part of the First Cloud AI Journey (FCAJ) – Workforce Bootcamp 2026 program.
@@ -92,3 +92,18 @@ The research article was shared with the AWS Study Group community as part of th
 **Article link:** [View the Amazon S3 Lifecycle research article on AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj/posts/2339521420146150/)
 
 **Topics:** Amazon S3, S3 Lifecycle, Storage Classes, Cloud Storage, and Cost Optimization.
+
+**References:**
+1. AWS Documentation – Managing the lifecycle of objects - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html?fbclid=IwY2xjawV7MWtleHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEf8qzp5Rp1tAd6AqmZaUritWAWKMJdgqFzkYW79_AXEnymiv2nYcNDkMj_nJY_aem_sTSj4el7Kpn-YDuqXUYGBQ>
+2. AWS Documentation – Transitioning objects using Amazon S3 Lifecycle - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html?fbclid=IwY2xjawV7MZhleHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfcM3-3AF7jBFEGyy1sZ1_bW780VQlgPcSzpghUEpeGfOrmyRG0e-7421Pe2I_aem_qIPZbgwMmXhCOD3QaP7ZDw>
+3. AWS Documentation – Expiring objects - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html?fbclid=IwY2xjawV7Ma1leHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfRMjA5jcuKYewmJNCfjucJ3OymXk7Hnnb5xGXTCiToOTEu6LuGWQfbj0-D2Y_aem_0FzW7ABz8t6zAROJGh2eqQ>
+4. AWS Documentation – Understanding and managing Amazon S3 storage classes - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html?fbclid=IwY2xjawV7McNleHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfRQwpPYPtwD9ucWS-VYATiS5JwOwtCwJB6DuTeuZPu0rNOJfnQSkCF-ze36c_aem_SI66gPChLNVyxWqqfN1mkQ>
+5. AWS – Amazon S3 Pricing - <https://aws.amazon.com/s3/pricing/?fbclid=IwY2xjawV7Md1leHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfpb-eyLFJpuieWEE3b2DoG2vdtApURe1BFa68plOhj01oziVrzSEbi-sT0xM_aem_4qPKPppcpYtBj1pm_3cChg>
+6. AWS Documentation – Amazon S3 Storage Lens - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens.html?fbclid=IwY2xjawV7MfhleHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfcM3-3AF7jBFEGyy1sZ1_bW780VQlgPcSzpghUEpeGfOrmyRG0e-7421Pe2I_aem_qIPZbgwMmXhCOD3QaP7ZDw>
+
+**Images:**
+<img width="960" height="510" alt="907267605_122108145753531043_7391043377569632019_n" src="https://github.com/user-attachments/assets/dc89ce2a-d715-4fa2-a73a-0475d5351f7e" />
+
+
+**Post link:**
+<https://www.facebook.com/groups/awsstudygroupfcj/posts/2339521420146150/>

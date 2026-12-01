@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 3.2. </b> "
 ---
 
-# Blog 2: Tối ưu chi phí lưu trữ trên AWS với Amazon S3 Lifecycle: Khi dữ liệu cũ vẫn khiến hóa đơn tăng
+# Tối ưu chi phí lưu trữ trên AWS với Amazon S3 Lifecycle: Khi dữ liệu cũ vẫn khiến hóa đơn tăng
 
 ## 1. Giới thiệu bài viết
 

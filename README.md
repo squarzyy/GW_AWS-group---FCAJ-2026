@@ -9,6 +9,9 @@ Browser MVP built with HTML5/CSS3, Phaser 4, Matter.js, Node.js and Socket.IO.
 
 - **Nguyen Huu Quoc Huy:** Game Designer, GitHub Manager, PM, Artist, Game Technical Lead, Tester
 
+# Musics:
+- **HumanstudioED** - Pixabay
+
 ## Run locally
 
 ```bash

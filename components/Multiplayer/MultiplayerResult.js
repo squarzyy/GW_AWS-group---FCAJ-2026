@@ -1,0 +1,148 @@
+import "./MultiplayerResult.css";
+
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+
+function ScoreRow(label, value) {
+  return `
+    <div class="mr-score-row">
+      <span>${label}</span>
+      <strong>${value}</strong>
+    </div>
+  `;
+}
+
+export function RoundSummary(state, userId) {
+  const match = state.match;
+  const result = match.roundResult;
+  const score = result.score;
+  const isHost = state.hostId === userId;
+  const nextRoundDeadline = Number(match.nextRoundDeadline);
+  const countdownData = `data-round-deadline="${nextRoundDeadline}" data-round-duration="30000"`;
+
+  return `
+    <section class="mr-panel">
+
+      <span class="mr-eyebrow">ROUND ${match.currentRound} / ${match.totalRounds}</span>
+
+      <h2 class="${result.victory ? "mr-victory" : "mr-defeat"}">
+        ${result.victory ? "LEVEL COMPLETE!" : "ROUND OVER"}
+      </h2>
+
+      <p class="mr-subtitle">${escapeHTML(result.levelName)} — ${escapeHTML(result.reason)}</p>
+
+      <div class="mr-stars">
+        ${Array.from({ length: 3 }, (_, index) => `
+          <span class="${index < result.starsCollected ? "mr-star-earned" : ""}">★</span>
+        `).join("")}
+      </div>
+
+      <div class="mr-breakdown">
+        ${ScoreRow("LEVEL COMPLETION", `+${score.completionScore}`)}
+        ${ScoreRow("SUCCESSFUL PASSES", `+${score.passScore}`)}
+        ${ScoreRow("STARS COLLECTED", `+${score.starScore}`)}
+        ${ScoreRow("BALL BONUS", `+${score.ballBonus}`)}
+        ${ScoreRow("DIFFICULTY MULTIPLIER", `×${score.multiplier}`)}
+      </div>
+
+      <div class="mr-total">
+        <span>ROUND SCORE</span>
+        <strong>${score.totalScore.toLocaleString()} PTS</strong>
+      </div>
+
+      <p class="mr-team-total">TEAM TOTAL: ${match.totalScore.toLocaleString()} PTS</p>
+
+      ${isHost ? `
+        <button type="button" class="mr-button mr-next-button" data-action="next-map" ${countdownData}>
+          <span>NEXT LEVEL →</span>
+          <i class="mr-countdown-progress" aria-hidden="true"></i>
+        </button>
+      ` : `
+        <div class="mr-waiting mr-next-waiting" ${countdownData}>
+          <span>WAITING FOR NEXT LEVEL</span>
+          <i class="mr-countdown-progress" aria-hidden="true"></i>
+        </div>
+      `}
+
+    </section>
+  `;
+}
+
+export function FinalSummary(state) {
+  const match = state.match;
+  const result = match.finalResult;
+
+  return `
+    <section class="mr-panel mr-final">
+
+      <span class="mr-eyebrow">MULTIPLAYER / FINAL RESULT</span>
+
+      <div class="mr-trophy">🏆</div>
+
+      <h2 class="${result.victory ? "mr-victory" : "mr-defeat"}">
+        ${result.victory ? "SQUAD VICTORY!" : "MATCH COMPLETE"}
+      </h2>
+
+      <p class="mr-subtitle">${result.completedMaps} / ${match.totalRounds} MAPS COMPLETED</p>
+
+      <div class="mr-breakdown">
+        ${match.roundResults.map(round => `
+          <div class="mr-map-result">
+            <div>
+              <span>ROUND ${round.round}</span>
+              <strong>${escapeHTML(round.levelName)}</strong>
+            </div>
+
+            <span class="${round.victory ? "mr-success" : "mr-failed"}">
+              ${round.victory ? "CLEARED" : "FAILED"}
+            </span>
+
+            <strong>${round.score.totalScore} PTS</strong>
+          </div>
+        `).join("")}
+      </div>
+
+      <div class="mr-total">
+        <span>TOTAL TEAM SCORE</span>
+        <strong>${result.totalScore.toLocaleString()} PTS</strong>
+      </div>
+
+      <div class="mr-players">
+        ${result.players.map(player => `
+          <div class="mr-player-result">
+            <span>${escapeHTML(player.username)}</span>
+            <strong>+${player.score.toLocaleString()} PTS</strong>
+          </div>
+        `).join("")}
+      </div>
+
+      <button type="button" class="mr-button" data-action="multiplayer-home">
+        BACK TO MULTIPLAYER →
+      </button>
+
+    </section>
+  `;
+}
+
+export function PausedSummary(state) {
+  const disconnected = state.players.filter(player => player.connected === false);
+
+  return `
+    <section class="mr-panel">
+
+      <span class="mr-eyebrow">CONNECTION INTERRUPTED</span>
+
+      <h2 class="mr-defeat">MATCH PAUSED</h2>
+
+      <p class="mr-subtitle">
+        ${escapeHTML(disconnected.map(player => player.username).join(", ") || "A teammate")} disconnected.
+      </p>
+
+      <div class="mr-waiting">WAITING FOR TEAMMATE...</div>
+
+      <button type="button" class="mr-button mr-button-danger" data-action="leave-match">
+        LEAVE MATCH
+      </button>
+
+    </section>
+  `;
+}

@@ -1,0 +1,176 @@
+const ASSET_PATH = "/assets/pass_me_bro/textures/";
+const CHARACTER_PATH = `${ASSET_PATH}character/`;
+const PROP_PATH = `${ASSET_PATH}prop/`;
+
+const PLAYER_HEIGHT = 110;
+const BASKET_HEIGHT = 340;
+const BALL_SIZE = 45;
+
+const textures = { ball: `${PROP_PATH}ball.png`, basket: `${PROP_PATH}basket_v2.png`, brick: `${PROP_PATH}brick.png`, crate: `${PROP_PATH}crate.png`, barrel: `${PROP_PATH}barrel.png` };
+
+const DIRECTIONS = ["front", "left", "right"];
+const ACTIONS = ["idle", "throwing"];
+
+for (let id = 1; id <= 3; id++) {
+  for (const direction of DIRECTIONS) {
+    for (const action of ACTIONS) {
+      const key = `p${id}_${direction}_${action}`;
+      textures[key] = `${CHARACTER_PATH}character_${id}_${direction}_${action}.png`;
+    }
+  }
+}
+
+for (const direction of DIRECTIONS) {
+  textures[`ball_${direction}_holding`] = `${CHARACTER_PATH}ball_${direction}_holding.png`;
+}
+
+textures.hand_left_throwing = `${CHARACTER_PATH}left_throwing.png`;
+textures.hand_right_throwing = `${CHARACTER_PATH}right_throwing.png`;
+
+/* Assets */
+
+export function preloadLevel(scene, level) {
+  const backgroundKey = `background-${level.id}`;
+
+  if (!scene.textures.exists(backgroundKey)) {
+    scene.load.image(backgroundKey, level.background);
+  }
+
+  Object.entries(textures).forEach(([key, url]) => {
+    if (!scene.textures.exists(key)) {
+      scene.load.image(key, url);
+    }
+  });
+}
+
+/* Background */
+
+function buildBackground(scene, level) {
+  return scene.add.image(0, 0, `background-${level.id}`)
+    .setOrigin(0, 0)
+    .setDisplaySize(level.width, level.height)
+    .setDepth(0);
+}
+
+/* Ground */
+
+function buildGround(scene, level) {
+  const groundHeight = level.height - level.groundY;
+
+  const ground = scene.add.tileSprite(0, level.groundY, level.width, groundHeight, "brick")
+    .setOrigin(0, 0)
+    .setDepth(1);
+
+  const body = scene.matter.add.rectangle(level.width / 2, level.groundY + groundHeight / 2, level.width, groundHeight, { isStatic: true, friction: 0.8, label: "ground" });
+
+  return { ground, body };
+}
+
+/* Platforms */
+
+function buildPlatforms(scene, level) {
+  return level.platforms.map(platform => {
+    const image = scene.add.tileSprite(platform.x, platform.y, platform.width, platform.height, platform.texture || "brick")
+      .setDepth(2);
+
+    const body = scene.matter.add.rectangle(platform.x, platform.y, platform.width, platform.height, { isStatic: true, friction: 0.8, label: "platform" });
+
+    return { image, body };
+  });
+}
+
+/* Obstacles */
+
+function buildObstacles(scene, level) {
+  return level.obstacles.map(obstacle => {
+    const image = scene.add.image(obstacle.x, obstacle.y, obstacle.type)
+      .setDisplaySize(obstacle.width, obstacle.height)
+      .setDepth(3);
+
+    const body = scene.matter.add.rectangle(obstacle.x, obstacle.y, obstacle.width, obstacle.height, { isStatic: true, friction: 0.6, restitution: 0.3, label: obstacle.type });
+
+    return { image, body };
+  });
+}
+
+/* Players */
+
+function buildPlayers(scene, level) {
+  return level.players.map((player, index) => {
+    const sprite = scene.add.image(player.x, player.y, `p${player.character}_front_idle`)
+      .setOrigin(0.5, 1)
+      .setTint(player.tint)
+      .setDepth(5);
+
+    sprite.setScale(PLAYER_HEIGHT / sprite.height);
+
+    sprite.characterId = player.character;
+    sprite.playerIndex = index;
+    sprite.characterHeight = PLAYER_HEIGHT;
+    sprite.baseWidth = sprite.displayWidth;
+    sprite.direction = "front";
+    sprite.characterState = "idle";
+
+    const hitboxWidth = sprite.displayWidth * 0.75;
+    const hitboxHeight = sprite.displayHeight * 0.9;
+
+    sprite.catchBody = scene.matter.add.rectangle(sprite.x, sprite.y - hitboxHeight / 2, hitboxWidth, hitboxHeight, { isStatic: true, isSensor: true, label: `player-${index + 1}` });
+
+    return sprite;
+  });
+}
+
+/* Basket */
+
+function buildBasket(scene, level) {
+  const basket = scene.add.image(level.basket.x, level.groundY, "basket")
+    .setOrigin(0.5, 1)
+    .setDepth(4);
+
+  basket.setScale(BASKET_HEIGHT / basket.height);
+
+  return basket;
+}
+
+/* Ball Position */
+
+export function getHoldingPosition(player) {
+  const width = player.baseWidth || player.displayWidth;
+  const height = player.characterHeight || player.displayHeight;
+
+  const offsets = { left: -0.42, front: 0, right: 0.42 };
+  const offset = offsets[player.direction] ?? 0;
+
+  return { x: player.x + width * offset, y: player.y - height * 0.45 };
+}
+
+/* Ball */
+
+function buildBall(scene, player) {
+  const position = getHoldingPosition(player);
+
+  const ball = scene.matter.add.image(position.x, position.y, "ball", null, { restitution: 0.65, frictionAir: 0.012, label: "ball" });
+
+  ball.setDisplaySize(BALL_SIZE, BALL_SIZE);
+  ball.setCircle(BALL_SIZE / 2, { label: "ball", restitution: 0.65, frictionAir: 0.012 });
+  ball.setDepth(6);
+  ball.setStatic(true);
+
+  return ball;
+}
+
+/* Build Map */
+
+export function buildLevel(scene, level) {
+  scene.matter.world.setBounds(0, 0, level.width, level.height);
+
+  const background = buildBackground(scene, level);
+  const ground = buildGround(scene, level);
+  const platforms = buildPlatforms(scene, level);
+  const obstacles = buildObstacles(scene, level);
+  const players = buildPlayers(scene, level);
+  const hoop = buildBasket(scene, level);
+  const ball = buildBall(scene, players[0]);
+
+  return { background, ground, platforms, obstacles, players, hoop, ball };
+}

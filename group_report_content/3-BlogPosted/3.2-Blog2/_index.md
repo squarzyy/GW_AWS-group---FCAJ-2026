@@ -1,4 +1,3 @@
-
 ---
 title: "Blog 2"
 date: 2024-01-01
@@ -7,7 +6,7 @@ chapter: false
 pre: " <b> 3.2. </b> "
 ---
 
-# Blog 2: Optimizing AWS Storage Costs with Amazon S3 Lifecycle: When Old Data Still Increases the Bill
+# Optimizing AWS Storage Costs with Amazon S3 Lifecycle: When Old Data Still Increases the Bill
 
 ## 1. Article Introduction
 

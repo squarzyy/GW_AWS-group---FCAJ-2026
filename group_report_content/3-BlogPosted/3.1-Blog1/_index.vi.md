@@ -99,7 +99,8 @@ Qua việc tìm hiểu mô hình triển khai website trên AWS, khả năng m�
 6. AWS – AWS Well-Architected Framework: Reliability Pillar — <https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html>
 
 **Images:**
-<img width="955" height="540" alt="image" src="YOUR_IMAGE_URL_HERE" />
+<img width="526" height="508" alt="913503222_1638364997764888_4174495197343643396_n" src="https://github.com/user-attachments/assets/7c83bd9f-ca0e-48b3-a2f3-37a82eda998a" />
+
 
 **Post link:**
 <YOUR_FACEBOOK_POST_LINK_HERE>

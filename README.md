@@ -2,6 +2,13 @@
 
 Browser MVP built with HTML5/CSS3, Phaser 4, Matter.js, Node.js and Socket.IO.
 
+# Contributors:
+- **Nguyen Hong Nam:** Full-Stack, Game Developer, Tester
+
+- **Dang Duong Manh Dung:** Business Analysis, AWS Console Manager, Backend, Tester
+
+- **Nguyen Huu Quoc Huy:** Game Designer, GitHub Manager, PM, Artist, Game Technical Lead, Tester
+
 ## Run locally
 
 ```bash

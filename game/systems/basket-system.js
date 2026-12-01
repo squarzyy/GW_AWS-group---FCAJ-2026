@@ -1,6 +1,8 @@
+import { BASKET_CONFIG } from "../../config/basket.config.js";
+
 const RIM_ORIGIN_X = 0.35;
 const RIM_ORIGIN_Y = 0.25;
-const RIM_WIDTH = 84;
+const RIM_WIDTH = BASKET_CONFIG.rim.width;
 
 export class BasketSystem {
   constructor(scene) {
@@ -17,54 +19,66 @@ export class BasketSystem {
     this.hoop.setOrigin(basket.rimOriginX ?? RIM_ORIGIN_X, basket.rimOriginY ?? RIM_ORIGIN_Y);
     this.hoop.setPosition(this.rimX, this.rimY);
 
-    this.previous = { x: scene.ball.x, y: scene.ball.y };
+    this.createSwishSensor();
+
+    this.onCollision = this.handleCollision.bind(this);
+    scene.matter.world.on("collisionstart", this.onCollision);
+
+    this.pendingSwish = false;
+  }
+
+  /* Swish Sensor */
+
+  createSwishSensor() {
+    const scene = this.scene;
+    const config = BASKET_CONFIG.sensor;
+
+    const x = this.rimX + config.offsetX;
+    const y = this.rimY + config.offsetY;
+
+    this.swishSensor = scene.matter.add.rectangle(x, y, config.width, config.height, { isStatic: true, isSensor: true, label: "basket-sensor" });
+
+    if (BASKET_CONFIG.debug) {
+      this.sensorDebug = scene.add.rectangle(x, y, config.width, config.height, 0x22ff00, 0.35)
+        .setStrokeStyle(2, 0x22ff00)
+        .setDepth(15);
+    }
+  }
+
+  /* Collision Detection */
+
+  handleCollision(event) {
+    const scene = this.scene;
+    const ball = scene.ball;
+
+    if (scene.finished || scene.scored || this.completed || !ball?.body || ball.body.isStatic) return;
+
+    for (const pair of event.pairs) {
+      const hitSensor = (pair.bodyA === ball.body && pair.bodyB === this.swishSensor) || (pair.bodyB === ball.body && pair.bodyA === this.swishSensor);
+
+      if (hitSensor) {
+        this.pendingSwish = true;
+        break;
+      }
+    }
   }
 
   /* Ball Tracking */
 
   syncBall() {
-    this.previous = { x: this.scene.ball.x, y: this.scene.ball.y };
+    this.pendingSwish = false;
   }
 
   /* Basket Detection */
 
   update() {
-    const scene = this.scene;
-    const ball = scene.ball;
+    if (!this.pendingSwish) return;
 
-    if (scene.finished || scene.scored || this.completed || !ball?.body) return;
+    this.pendingSwish = false;
 
-    const current = { x: ball.x, y: ball.y };
+    if (this.scene.finished || this.scene.scored || this.completed) return;
 
-    if (ball.body.isStatic) {
-      this.previous = current;
-      return;
-    }
-
-    const movingDown = ball.body.velocity.y > 0;
-    const crossedRim = this.previous.y < this.rimY && current.y >= this.rimY;
-
-    if (movingDown && crossedRim) {
-      const distanceY = current.y - this.previous.y;
-      const ratio = distanceY > 0 ? (this.rimY - this.previous.y) / distanceY : 0;
-
-      const crossingX = this.previous.x + (current.x - this.previous.x) * ratio;
-      const tolerance = this.rimWidth / 2 - ball.displayWidth / 4;
-
-      const insideRim = Math.abs(crossingX - this.rimX) <= tolerance;
-
-      if (insideRim) {
-        this.scoreBasket();
-        return;
-      }
-
-      // A miss at rim height can still be a high pass. Airball is decided
-      // only if the ball later hits the ground below the hoop.
-      this.syncBall();
-      return;
-    }
-
-    this.previous = current;
+    this.scoreBasket();
   }
 
   /* Score */
@@ -261,5 +275,14 @@ export class BasketSystem {
 
   destroy() {
     this.completed = true;
+    this.pendingSwish = false;
+
+    this.scene.matter.world.off("collisionstart", this.onCollision);
+
+    if (this.swishSensor) {
+      this.scene.matter.world.remove(this.swishSensor);
+    }
+
+    this.sensorDebug?.destroy();
   }
 }

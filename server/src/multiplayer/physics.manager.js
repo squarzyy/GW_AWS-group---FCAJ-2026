@@ -1,5 +1,6 @@
 import Matter from "matter-js";
 import { StarManager } from "./star.manager.js";
+import { BASKET_CONFIG } from "../../../config/basket.config.js";
 
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 
@@ -10,7 +11,6 @@ const BALL_RADIUS = 22.5;
 const MIN_SPEED = 4;
 const MAX_SPEED = 28;
 
-const RIM_WIDTH = 84;
 const WALL_SIZE = 64;
 
 const FIXED_DELTA = 1000 / 60;
@@ -40,6 +40,7 @@ export class PhysicsManager {
     this.destroyed = false;
 
     this.pendingGround = false;
+    this.pendingBasket = false;
     this.pendingCatch = null;
     this.pendingStars = new Set();
     // A Bro cannot immediately catch their own throw. Once the ball has
@@ -71,6 +72,7 @@ export class PhysicsManager {
     this.buildGround();
     this.buildPlatforms();
     this.buildObstacles();
+    this.buildBasketSensor();
     this.buildPlayers();
     this.buildBall();
   }
@@ -114,6 +116,21 @@ export class PhysicsManager {
     );
 
     Composite.add(this.world, bodies);
+  }
+
+  buildBasketSensor() {
+    const { basket } = this.level;
+    const sensor = BASKET_CONFIG.sensor;
+
+    this.basketSensor = Bodies.rectangle(
+      basket.x + sensor.offsetX,
+      basket.y + sensor.offsetY,
+      sensor.width,
+      sensor.height,
+      { isStatic: true, isSensor: true, label: "basket-sensor" }
+    );
+
+    Composite.add(this.world, this.basketSensor);
   }
 
   /* ======================================
@@ -183,6 +200,7 @@ export class PhysicsManager {
 
     this.pendingCatch = null;
     this.pendingGround = false;
+    this.pendingBasket = false;
     this.pendingStars.clear();
     this.hasRebounded = false;
     this.stuckSurface = false;
@@ -246,6 +264,7 @@ export class PhysicsManager {
     this.setDirection(playerIndex, facing);
 
     this.pendingGround = false;
+    this.pendingBasket = false;
     this.pendingCatch = null;
     this.pendingStars.clear();
     this.hasRebounded = false;
@@ -287,6 +306,13 @@ export class PhysicsManager {
 
       if (!otherBody) continue;
 
+      /* Basket sensor — any contact scores, including bank shots. */
+
+      if (otherBody === this.basketSensor) {
+        this.pendingBasket = true;
+        continue;
+      }
+
       /* Ground */
 
       if (otherBody === this.ground) {
@@ -323,46 +349,6 @@ export class PhysicsManager {
   }
 
   /* ======================================
-     BASKET DETECTION
-  ====================================== */
-
-  checkBasket() {
-    if (!this.inFlight) {
-      return null;
-    }
-
-    const previous = this.previousPosition;
-    const current = this.ball.position;
-
-    if (!previous) return null;
-
-    const basket = this.level.basket;
-
-    const rimX = basket.x;
-    const rimY = basket.y;
-    const rimWidth = basket.rimWidth ?? RIM_WIDTH;
-
-    const movingDown = this.ball.velocity.y > 0;
-    const crossedRim = previous.y < rimY && current.y >= rimY;
-
-    if (!movingDown || !crossedRim) return null;
-
-    const distanceY = current.y - previous.y;
-    const ratio = distanceY > 0 ? (rimY - previous.y) / distanceY : 0;
-
-    const crossingX = previous.x + (current.x - previous.x) * ratio;
-    // The sprite rim is visually wider than its original collision window;
-    // retain a fair scoring lane so a clean aimed throw can register.
-    const tolerance = Math.max(28, rimWidth / 2 - BALL_RADIUS / 2);
-
-    const made = Math.abs(crossingX - rimX) <= tolerance;
-
-    // Missing the rim line is not automatically an airball: the ball may
-    // still be a high pass to a teammate after bouncing off level geometry.
-    return made ? "BASKET" : null;
-  }
-
-  /* ======================================
      PHYSICS LOOP
   ====================================== */
 
@@ -374,6 +360,20 @@ export class PhysicsManager {
     this.previousPosition = { ...this.ball.position };
 
     Engine.update(this.engine, FIXED_DELTA);
+
+    // A sensor contact wins over a catch or ground contact reported in the
+    // same physics step. The route to the hoop does not matter.
+    if (this.pendingBasket) {
+      this.pendingBasket = false;
+      this.stopBall();
+
+      results.push({
+        type: "BASKET_SCORED",
+        playerIndex: this.turnIndex
+      });
+
+      return results;
+    }
 
     const restingOnObject = this.engine.pairs.list.some(pair => {
       if (!pair.isActive) return false;
@@ -439,7 +439,7 @@ export class PhysicsManager {
     if (this.pendingGround) {
       this.pendingGround = false;
       const basket = this.level.basket;
-      const rimWidth = basket.rimWidth ?? RIM_WIDTH;
+      const rimWidth = basket.rimWidth ?? BASKET_CONFIG.rim.width;
       const hitBelowHoop = Math.abs(this.ball.position.x - basket.x) <= rimWidth;
 
       results.push({
@@ -450,21 +450,6 @@ export class PhysicsManager {
       });
 
       this.stopBall();
-
-      return results;
-    }
-
-    /* Basket */
-
-    const basketResult = this.checkBasket();
-
-    if (basketResult === "BASKET") {
-      this.stopBall();
-
-      results.push({
-        type: "BASKET_SCORED",
-        playerIndex: this.turnIndex
-      });
 
       return results;
     }
@@ -484,6 +469,7 @@ export class PhysicsManager {
     Body.setStatic(this.ball, true);
 
     this.pendingGround = false;
+    this.pendingBasket = false;
     this.pendingCatch = null;
     this.pendingStars.clear();
 

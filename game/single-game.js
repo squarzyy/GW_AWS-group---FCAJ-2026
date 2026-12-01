@@ -89,6 +89,15 @@ class PassMeBroScene extends Phaser.Scene {
   update() {
     if (this.finished || this.scored || !this.ball) return;
 
+    // The basket sensor has priority over every other collision in the same
+    // Matter tick. A bank shot that reaches the hoop is always a score.
+    this.basketSystem?.update();
+
+    if (this.finished || this.scored) {
+      this.characterSystem?.update();
+      return;
+    }
+
     const interrupted = this.matchSystem?.update();
 
     if (interrupted) {
@@ -101,7 +110,6 @@ class PassMeBroScene extends Phaser.Scene {
     }
 
     this.catchingSystem?.update();
-    this.basketSystem?.update();
 
     if (this.finished || this.scored) {
       this.characterSystem?.update();

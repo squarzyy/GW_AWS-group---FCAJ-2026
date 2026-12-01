@@ -85,10 +85,17 @@ Bài viết cho thấy việc thiết kế Lifecycle Rules phù hợp có thể 
 
 Những kiến thức này góp phần hình thành phương pháp quản lý tài nguyên AWS hiệu quả hơn, đặc biệt đối với các ứng dụng tạo ra lượng lớn dữ liệu cần lưu trữ và sử dụng trong thời gian dài.
 
-## 4. Bài viết đã đăng
+**Nguồn tham khảo:**
+1. AWS Documentation – Managing the lifecycle of objects - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html?fbclid=IwY2xjawV7MWtleHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEf8qzp5Rp1tAd6AqmZaUritWAWKMJdgqFzkYW79_AXEnymiv2nYcNDkMj_nJY_aem_sTSj4el7Kpn-YDuqXUYGBQ>
+2. AWS Documentation – Transitioning objects using Amazon S3 Lifecycle - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html?fbclid=IwY2xjawV7MZhleHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfcM3-3AF7jBFEGyy1sZ1_bW780VQlgPcSzpghUEpeGfOrmyRG0e-7421Pe2I_aem_qIPZbgwMmXhCOD3QaP7ZDw>
+3. AWS Documentation – Expiring objects - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html?fbclid=IwY2xjawV7Ma1leHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfRMjA5jcuKYewmJNCfjucJ3OymXk7Hnnb5xGXTCiToOTEu6LuGWQfbj0-D2Y_aem_0FzW7ABz8t6zAROJGh2eqQ>
+4. AWS Documentation – Understanding and managing Amazon S3 storage classes - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html?fbclid=IwY2xjawV7McNleHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfRQwpPYPtwD9ucWS-VYATiS5JwOwtCwJB6DuTeuZPu0rNOJfnQSkCF-ze36c_aem_SI66gPChLNVyxWqqfN1mkQ>
+5. AWS – Amazon S3 Pricing - <https://aws.amazon.com/s3/pricing/?fbclid=IwY2xjawV7Md1leHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfpb-eyLFJpuieWEE3b2DoG2vdtApURe1BFa68plOhj01oziVrzSEbi-sT0xM_aem_4qPKPppcpYtBj1pm_3cChg>
+6. AWS Documentation – Amazon S3 Storage Lens - <https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens.html?fbclid=IwY2xjawV7MfhleHRuA2FlbQIxMABwZG9mAWJyaWQRMVRQWk1ZY096VXk2Y1VMZDBzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfcM3-3AF7jBFEGyy1sZ1_bW780VQlgPcSzpghUEpeGfOrmyRG0e-7421Pe2I_aem_qIPZbgwMmXhCOD3QaP7ZDw>
 
-Bài nghiên cứu được chia sẻ trên cộng đồng AWS Study Group thuộc chương trình First Cloud AI Journey (FCAJ) – Workforce Bootcamp 2026.
+**Hình ảnh:**
+<img width="960" height="510" alt="907267605_122108145753531043_7391043377569632019_n" src="https://github.com/user-attachments/assets/dc89ce2a-d715-4fa2-a73a-0475d5351f7e" />
 
-**Link bài viết:** [Xem bài nghiên cứu về Amazon S3 Lifecycle trên AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj/posts/2339521420146150/)
 
-**Chủ đề:** Amazon S3, S3 Lifecycle, Storage Classes, Cloud Storage và Cost Optimization.
+**Link bài viết:**
+<https://www.facebook.com/groups/awsstudygroupfcj/posts/2339521420146150/>

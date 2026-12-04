@@ -173,6 +173,12 @@
   border-color: #ffffff1a;
 }
 
+/* A host remains visually identifiable after toggling ready. */
+.wl-occupied:has(.wl-host-tag).wl-ready {
+  border-color: #ffc43c;
+  box-shadow: 0 0 22px #ffc43c22;
+}
+
 .wl-player-card.wl-disconnected {
   border-color: #fb718566;
   box-shadow: none;
@@ -253,16 +259,34 @@
 }
 
 .wl-character-1 {
-  filter: drop-shadow(8px 10px 0 #0005);
+  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(.9) drop-shadow(0 12px 8px #0007);
 }
 
 .wl-character-2 {
-  filter: sepia(.5) saturate(3) hue-rotate(85deg) drop-shadow(8px 10px 0 #0005);
+  filter: sepia(1) saturate(3.5) hue-rotate(345deg) brightness(.9) drop-shadow(0 12px 8px #0007);
 }
 
 .wl-character-3 {
-  filter: sepia(.5) saturate(3) hue-rotate(210deg) drop-shadow(8px 10px 0 #0005);
+  filter: sepia(1) saturate(3.5) hue-rotate(220deg) brightness(.9) drop-shadow(0 12px 8px #0007);
 }
+
+.wl-bro-arrow {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  width: 38px;
+  height: 72px;
+  border: 0;
+  background: transparent;
+  color: #a78bfa;
+  font: 64px/.8 Arial, sans-serif;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.wl-bro-arrow:hover { color: #ffc43c; }
+.wl-bro-arrow-left { left: 8px; }
+.wl-bro-arrow-right { right: 8px; }
 
 .wl-disconnected .wl-character {
   filter: grayscale(1);
@@ -330,6 +354,17 @@
   letter-spacing: 1px;
 }
 
+.wl-card-footer {
+  display: flex;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.wl-card-footer .wl-player-status {
+  flex: 1;
+  margin-top: 0;
+}
+
 .wl-host-controls {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -351,6 +386,27 @@
 
 .wl-host-controls button:last-child { border-color: #fb718555; background: #fb718512; color: #fb7185; }
 .wl-host-controls button:disabled { opacity: .45; cursor: not-allowed; }
+
+.wl-host-controls-compact {
+  display: flex;
+  gap: 6px;
+  margin-top: 0;
+}
+
+.wl-host-controls-compact button {
+  width: 38px;
+  padding: 0;
+  border-color: #ffc43c66;
+  background: #ffc43c12;
+  color: #ffc43c;
+  font-size: 17px;
+}
+
+.wl-host-controls-compact button:last-child {
+  border-color: #fb718566;
+  background: #fb718512;
+  color: #fb7185;
+}
 
 .wl-status-dot {
   width: 6px;

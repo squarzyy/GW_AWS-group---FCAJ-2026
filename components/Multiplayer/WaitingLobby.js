@@ -4,50 +4,57 @@ const characterPath = "/assets/pass_me_bro/textures/character/";
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
-function PlayerCard(player, slot, state, userId) {
+function PlayerCard(player, cardIndex, state, userId) {
   const isHost = player?.id === state.hostId;
   const isMe = player?.id === userId;
   const isReady = player?.ready === true;
   const isConnected = player?.connected !== false;
   const canManage = state.hostId === userId && player && !isMe;
+  const bro = player?.bro ?? player?.slot ?? cardIndex;
+  const availableBros = [1, 2, 3].filter(bro => !state.players.some(member => member.id !== player?.id && (member.bro ?? member.slot) === bro));
+  const canCycleBro = isMe && availableBros.length > 1;
 
   return `
     <article class="wl-player-card ${player ? "wl-occupied" : "wl-empty"} ${isReady ? "wl-ready" : ""} ${isMe ? "wl-me" : ""} ${player && !isConnected ? "wl-disconnected" : ""}">
 
       <div class="wl-player-header">
-        <span>BRO 0${slot}</span>
+        <span>BRO 0${bro}</span>
         ${isHost ? '<span class="wl-host-tag"><span aria-hidden="true">♛</span> HOST</span>' : ""}
       </div>
 
       <div class="wl-player-art">
         <div class="wl-player-ring"></div>
-        <span class="wl-player-number">0${slot}</span>
+        <span class="wl-player-number">0${bro}</span>
 
         ${player ? `
-          <img class="wl-character wl-character-${slot}" src="${characterPath}character_${slot}_front_idle.png" alt="" draggable="false">
+          ${canCycleBro ? '<button class="wl-bro-arrow wl-bro-arrow-left" type="button" data-action="cycle-bro" data-direction="-1" aria-label="Previous Bro">‹</button>' : ""}
+          <img class="wl-character wl-character-${bro}" src="${characterPath}character_${bro}_front_idle.png" alt="" draggable="false">
+          ${canCycleBro ? '<button class="wl-bro-arrow wl-bro-arrow-right" type="button" data-action="cycle-bro" data-direction="1" aria-label="Next Bro">›</button>' : ""}
         ` : `
           <div class="wl-empty-icon">+</div>
         `}
       </div>
 
       <div class="wl-player-details">
-        <h3>${player ? escapeHTML(player.username) : "EMPTY SLOT"}</h3>
+        <h3>${player ? escapeHTML(player.displayName || player.username) : "EMPTY SLOT"}</h3>
 
         <span class="wl-player-role">
-          ${player ? (isMe ? `YOU — BRO ${slot}` : isHost ? `HOST — BRO ${slot}` : `BRO ${slot}`) : "WAITING FOR BRO"}
+          ${player ? (isMe ? `YOU — BRO ${bro}` : isHost ? `HOST — BRO ${bro}` : `BRO ${bro}`) : "WAITING FOR BRO"}
         </span>
 
+        <div class="wl-card-footer">
         <div class="wl-player-status">
           <span class="wl-status-dot"></span>
           ${player ? (!isConnected ? "DISCONNECTED" : isReady ? "READY" : "NOT READY") : "OPEN SLOT"}
         </div>
 
         ${canManage ? `
-          <div class="wl-host-controls">
-            <button type="button" data-action="transfer-host" data-user-id="${escapeHTML(player.id)}" ${!isConnected ? "disabled" : ""}>♛ GIVE CROWN</button>
-            <button type="button" data-action="kick-player" data-user-id="${escapeHTML(player.id)}">REMOVE</button>
+          <div class="wl-host-controls wl-host-controls-compact">
+            <button type="button" title="Give crown" aria-label="Give crown" data-action="transfer-host" data-user-id="${escapeHTML(player.id)}" ${!isConnected ? "disabled" : ""}>♛</button>
+            <button type="button" title="Kick player" aria-label="Kick player" data-action="kick-player" data-user-id="${escapeHTML(player.id)}">✕</button>
           </div>
         ` : ""}
+        </div>
       </div>
 
     </article>
@@ -60,19 +67,9 @@ export function WaitingLobby(state, userId) {
   const isHost = state.hostId === userId;
   const readyCount = players.filter(player => player.ready && player.connected !== false).length;
   const canStart = players.length === 3 && readyCount === 3;
-  const slots = [null, null, null];
-
-  players.forEach(player => {
-    const index = Number(player.slot) - 1;
-
-    if (Number.isInteger(index) && index >= 0 && index < 3 && !slots[index]) {
-      slots[index] = player;
-    } else {
-      const freeIndex = slots.indexOf(null);
-
-      if (freeIndex !== -1) slots[freeIndex] = player;
-    }
-  });
+  const cards = [...players].sort((a, b) =>
+    a.id === state.hostId ? -1 : b.id === state.hostId ? 1 : (a.joinOrder ?? a.slot) - (b.joinOrder ?? b.slot)
+  );
 
   return `
     <div class="waiting-lobby">
@@ -107,7 +104,7 @@ export function WaitingLobby(state, userId) {
       </div>
 
       <section class="wl-player-grid">
-        ${slots.map((player, index) => PlayerCard(player, index + 1, state, userId)).join("")}
+        ${[0, 1, 2].map(index => PlayerCard(cards[index], index + 1, state, userId)).join("")}
       </section>
 
       <section class="wl-progress">

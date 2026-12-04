@@ -56,7 +56,7 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
 
     console.log(`[Multiplayer] ${room.code} | New host: ${nextHost.username}`);
 
-    return { code: room.code, previousHostId, hostId: nextHost.id, username: nextHost.username };
+    return { code: room.code, previousHostId, hostId: nextHost.id, username: nextHost.username, displayName: nextHost.displayName };
   }
 
   /* BALL OWNERSHIP */
@@ -84,6 +84,7 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     const waiting = missing.map(player => ({
       userId: player.id,
       username: player.username,
+      displayName: player.displayName,
       slot: player.slot,
       controlledSlots: player.controlledSlots ?? [player.slot],
       reconnectDeadline: player.reconnectDeadline,
@@ -258,7 +259,7 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
 
       emitRoom(room);
 
-      io.to(code).emit("player:disconnected", { code, userId: player.id, username: player.username, slot: player.slot, reconnectDeadline: player.reconnectDeadline });
+      io.to(code).emit("player:disconnected", { code, userId: player.id, username: player.username, displayName: player.displayName, slot: player.slot, reconnectDeadline: player.reconnectDeadline });
 
       io.to(code).emit("match:paused", { code, reason: "PLAYER_DISCONNECTED", userId: player.id, reconnectDeadline: player.reconnectDeadline });
 
@@ -336,7 +337,7 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
 
       socket.emit("match:reconnected", { code, matchId: room.match.id, controlledSlots: player.controlledSlots });
 
-      io.to(code).emit("player:reconnected", { code, userId: player.id, username: player.username });
+      io.to(code).emit("player:reconnected", { code, userId: player.id, username: player.username, displayName: player.displayName });
 
       console.log(`[Multiplayer] ${code} | ${player.username} reconnected`);
     });
@@ -403,7 +404,7 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
 
       await refreshRoom(room);
 
-      io.to(code).emit("character:claimed", { code, slot, previousOwnerId: source.id, newOwnerId: target.id, username: target.username, controlledSlots: target.controlledSlots, automatic: false });
+      io.to(code).emit("character:claimed", { code, slot, previousOwnerId: source.id, newOwnerId: target.id, username: target.username, displayName: target.displayName, controlledSlots: target.controlledSlots, automatic: false });
 
       console.log(`[Multiplayer] ${code} | ${target.username} claimed BRO ${slot}`);
     });
@@ -474,6 +475,7 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
             previousOwnerId: player.id,
             newOwnerId: target.id,
             username: target.username,
+            displayName: target.displayName,
             controlledSlots: [...target.controlledSlots],
             automatic: true,
             reason: "PLAYER_FORFEITED"
@@ -562,7 +564,7 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
           if (!target) break;
           if (!transferCharacter(room, source, target, slot)) continue;
 
-          transfers.push({ code, slot, previousOwnerId: source.id, newOwnerId: target.id, username: target.username, controlledSlots: [...target.controlledSlots], automatic: true });
+          transfers.push({ code, slot, previousOwnerId: source.id, newOwnerId: target.id, username: target.username, displayName: target.displayName, controlledSlots: [...target.controlledSlots], automatic: true });
 
           console.log(`[Multiplayer] ${code} | Auto takeover: ${target.username} → BRO ${slot}`);
         }

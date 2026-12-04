@@ -74,9 +74,10 @@ export function createRoomManager(rooms, roomRepository) {
 
             if (room.players.size >= 3) throw new Error("This room is full.");
 
-            const usedSlots = [...room.players.values()].map(player => player.slot);
-            const slot = [1, 2, 3].find(number => !usedSlots.includes(number));
-            const player = { id: socket.user.id, username: socket.user.username, slot, ready: false, connected: true, controlledSlots: [slot], socketId: socket.id };
+            const usedBros = [...room.players.values()].map(player => player.bro ?? player.slot);
+            const bro = [1, 2, 3].find(number => !usedBros.includes(number));
+            const joinOrder = Math.max(-1, ...[...room.players.values()].map(member => member.joinOrder ?? member.slot ?? 0)) + 1;
+            const player = { id: socket.user.id, username: socket.user.username, displayName: socket.user.displayName, bro, slot: bro, joinOrder, ready: false, connected: true, controlledSlots: [bro], socketId: socket.id };
 
             room.players.set(player.id, player);
 
@@ -89,7 +90,7 @@ export function createRoomManager(rooms, roomRepository) {
 
             await socket.join(code);
 
-            console.log(`[Multiplayer] ${player.username} joined ${code} | Slot ${slot} | ${room.players.size}/3`);
+            console.log(`[Multiplayer] ${player.username} joined ${code} | Bro ${bro} | ${room.players.size}/3`);
 
             return room;
         });
@@ -116,6 +117,43 @@ export function createRoomManager(rooms, roomRepository) {
             }
 
             console.log(`[Multiplayer] ${player.username} | ${ready ? "READY" : "NOT READY"}`);
+
+            return room;
+        });
+    }
+
+    async function selectBro(socket, code, bro) {
+        return runExclusive(code, async () => {
+            const room = rooms.get(code);
+            const player = room?.players.get(socket.user.id);
+
+            if (!room || room.status !== "lobby" || !player || player.socketId !== socket.id || !player.connected) {
+                throw new Error("You can only choose a Bro in the waiting lobby.");
+            }
+
+            if (!Number.isInteger(bro) || bro < 1 || bro > 3) {
+                throw new Error("Choose a valid Bro.");
+            }
+
+            const taken = [...room.players.values()].some(member => member.id !== player.id && (member.bro ?? member.slot) === bro);
+
+            if (taken) throw new Error("That Bro has already been selected.");
+
+            const previous = { bro: player.bro, slot: player.slot, ready: player.ready };
+
+            player.bro = bro;
+            // `slot` remains the public identity used by older lobby and
+            // reconnect views; in an active match controlledSlots becomes
+            // the randomly assigned court position instead.
+            player.slot = bro;
+            player.ready = false;
+
+            try {
+                await saveRoom(room);
+            } catch (error) {
+                Object.assign(player, previous);
+                throw error;
+            }
 
             return room;
         });
@@ -173,7 +211,7 @@ export function createRoomManager(rooms, roomRepository) {
             room.hostId = target.id;
             await saveRoom(room);
 
-            return { room, previousHostId: host.id, hostId: target.id, username: target.username };
+            return { room, previousHostId: host.id, hostId: target.id, username: target.username, displayName: target.displayName };
         });
     }
 
@@ -237,5 +275,5 @@ export function createRoomManager(rooms, roomRepository) {
         });
     }
 
-    return { joinRoom, setReady, leaveRoom, disconnectLobby, reconnectLobby, transferHost, kickPlayer, saveRoom, findPlayerRoom, runExclusive };
+    return { joinRoom, setReady, selectBro, leaveRoom, disconnectLobby, reconnectLobby, transferHost, kickPlayer, saveRoom, findPlayerRoom, runExclusive };
 }

@@ -133,6 +133,10 @@ export class MultiplayerScene extends Phaser.Scene {
       this.syncSystem.applyBall(match.ball);
     }
 
+    if (match.ball?.state === "held") {
+      this.ballSystem.turnText.setText(this.getDisplayNameForPosition(this.turn));
+    }
+
     /* Stars */
 
     this.starSystem.setState(match.stars || []);
@@ -147,8 +151,8 @@ export class MultiplayerScene extends Phaser.Scene {
 
     const isPlaying = state.status === "playing" && match.phase === "playing";
 
-    this.finished = match.phase === "finished" || match.phase === "round_summary";
-    this.scored = Boolean(match.roundResult?.victory);
+    this.finished = match.phase === "finished" || match.phase === "level_summary";
+    this.scored = Boolean(match.levelResult?.victory);
 
     if (!isPlaying) {
       this.throwingSystem.cancelCharge();
@@ -172,19 +176,37 @@ export class MultiplayerScene extends Phaser.Scene {
     /* Server-confirmed Swish */
 
     if (this.finished && this.scored && !this.swishPlayed) {
-      const roundScore = match.roundResult?.score?.totalScore ?? 0;
+      const levelScore = match.levelResult?.score?.totalScore ?? 0;
 
-      this.playServerSwish(roundScore);
+      this.playServerSwish(levelScore);
     }
 
     this.controlSystem.update();
     this.updateHud();
   }
 
+  /* Display name for the player currently assigned to a court position. */
+
+  getDisplayNameForPosition(playerIndex) {
+    const players = this.controlSystem?.state?.players ?? this.options.state?.players ?? [];
+    const owner = players.find(player =>
+      !player.abandoned && (player.controlledSlots ?? [player.slot]).includes(playerIndex + 1)
+    );
+
+    // A legacy room may not yet have displayName on every saved player. Use
+    // that player's username as the transitional fallback, never a fixed Bro
+    // label, so the label still follows ownership after a takeover.
+    if (owner?.id === this.options.userId) return "YOU";
+
+    return owner?.displayName || owner?.username || `BRO ${this.players[playerIndex]?.characterId ?? playerIndex + 1}`;
+  }
+
   /* Multiplayer Swish Effect */
 
   playServerSwish(score) {
     if (this.swishPlayed || !this.basketSystem) return;
+
+    this.syncSystem?.clearStuckEffect();
 
     this.swishPlayed = true;
     this.swishPlaying = true;
@@ -218,7 +240,7 @@ export class MultiplayerScene extends Phaser.Scene {
     this.basketSystem.completed = true;
     this.basketSystem.playSwishEffect(score);
 
-    /* Wait Before Showing Round Result */
+    /* Wait Before Showing Level Result */
 
     this.swishTimer = this.time.delayedCall(1500, () => {
       this.swishPlaying = false;

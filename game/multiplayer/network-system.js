@@ -38,7 +38,7 @@ export class NetworkSystem {
       const scene = this.scene;
       const match = scene.controlSystem?.state?.match;
 
-      if (data.code !== this.roomCode || data.matchId !== match?.id || data.currentRound !== match?.currentRound) return;
+      if (data.code !== this.roomCode || data.matchId !== match?.id || data.currentLevel !== match?.currentLevel) return;
 
       const player = scene.players[data.playerIndex];
 
@@ -70,7 +70,7 @@ export class NetworkSystem {
     this.listen("star:collected", data => {
       const match = this.scene.controlSystem?.state?.match;
 
-      if (data.code !== this.roomCode || data.currentRound !== match?.currentRound) return;
+      if (data.code !== this.roomCode || data.currentLevel !== match?.currentLevel) return;
 
       this.scene.starSystem?.collect(data.id, data.points);
     });
@@ -78,7 +78,7 @@ export class NetworkSystem {
     this.listen("ball:lost", data => {
       const match = this.scene.controlSystem?.state?.match;
 
-      if (data.code !== this.roomCode || data.currentRound !== match?.currentRound) return;
+      if (data.code !== this.roomCode || data.currentLevel !== match?.currentLevel) return;
 
       this.scene.showMissEffect(data.x, data.y, data.reason);
     });
@@ -86,7 +86,7 @@ export class NetworkSystem {
     this.listen("pass:completed", data => {
       const match = this.scene.controlSystem?.state?.match;
 
-      if (data.code !== this.roomCode || data.currentRound !== match?.currentRound) return;
+      if (data.code !== this.roomCode || data.currentLevel !== match?.currentLevel) return;
 
       const receiver = this.scene.players[data.to];
 

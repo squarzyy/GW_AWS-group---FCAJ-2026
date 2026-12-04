@@ -9,6 +9,7 @@ export class BasketSystem {
     this.scene = scene;
     this.hoop = scene.hoop;
     this.completed = false;
+    this.pendingSwish = false;
 
     const basket = scene.level.basket;
 
@@ -19,12 +20,59 @@ export class BasketSystem {
     this.hoop.setOrigin(basket.rimOriginX ?? RIM_ORIGIN_X, basket.rimOriginY ?? RIM_ORIGIN_Y);
     this.hoop.setPosition(this.rimX, this.rimY);
 
+    this.createRimColliders();
+    this.createBackboardCollider();
     this.createSwishSensor();
 
     this.onCollision = this.handleCollision.bind(this);
     scene.matter.world.on("collisionstart", this.onCollision);
+  }
 
-    this.pendingSwish = false;
+  /* Rim Colliders */
+
+  createRimColliders() {
+    const scene = this.scene;
+    const config = BASKET_CONFIG.rim;
+
+    const x = this.rimX + config.offsetX;
+    const y = this.rimY + config.offsetY;
+
+    const leftX = x - config.width / 2;
+    const rightX = x + config.width / 2;
+
+    const options = { isStatic: true, restitution: config.restitution, friction: config.friction, frictionStatic: 0 };
+
+    this.leftRim = scene.matter.add.circle(leftX, y, config.radius, { ...options, label: "basket-rim-left" });
+
+    this.rightRim = scene.matter.add.circle(rightX, y, config.radius, { ...options, label: "basket-rim-right" });
+
+    if (BASKET_CONFIG.debug) {
+      this.leftRimDebug = scene.add.circle(leftX, y, config.radius, 0xff0000, 0.35)
+        .setStrokeStyle(2, 0xff0000)
+        .setDepth(15);
+
+      this.rightRimDebug = scene.add.circle(rightX, y, config.radius, 0xff0000, 0.35)
+        .setStrokeStyle(2, 0xff0000)
+        .setDepth(15);
+    }
+  }
+
+  /* Backboard Collider */
+
+  createBackboardCollider() {
+    const scene = this.scene;
+    const config = BASKET_CONFIG.backboard;
+
+    const x = this.rimX + config.offsetX;
+    const y = this.rimY + config.offsetY;
+
+    this.backboard = scene.matter.add.rectangle(x, y, config.width, config.height, { isStatic: true, restitution: config.restitution, friction: config.friction, frictionStatic: 0, label: "basket-backboard" });
+
+    if (BASKET_CONFIG.debug) {
+      this.backboardDebug = scene.add.rectangle(x, y, config.width, config.height, 0x0088ff, 0.35)
+        .setStrokeStyle(2, 0x0088ff)
+        .setDepth(15);
+    }
   }
 
   /* Swish Sensor */
@@ -53,8 +101,14 @@ export class BasketSystem {
 
     if (scene.finished || scene.scored || this.completed || !ball?.body || ball.body.isStatic) return;
 
+    const body = ball.body;
+    const sensor = this.swishSensor;
+
+    if (body.velocity.y <= 0) return;
+    if (body.positionPrev.y >= sensor.position.y) return;
+
     for (const pair of event.pairs) {
-      const hitSensor = (pair.bodyA === ball.body && pair.bodyB === this.swishSensor) || (pair.bodyB === ball.body && pair.bodyA === this.swishSensor);
+      const hitSensor = (pair.bodyA === body && pair.bodyB === sensor) || (pair.bodyB === body && pair.bodyA === sensor);
 
       if (hitSensor) {
         this.pendingSwish = true;
@@ -279,10 +333,15 @@ export class BasketSystem {
 
     this.scene.matter.world.off("collisionstart", this.onCollision);
 
-    if (this.swishSensor) {
-      this.scene.matter.world.remove(this.swishSensor);
-    }
+    const bodies = [this.swishSensor, this.leftRim, this.rightRim, this.backboard];
+
+    bodies.forEach(body => {
+      if (body) this.scene.matter.world.remove(body);
+    });
 
     this.sensorDebug?.destroy();
+    this.leftRimDebug?.destroy();
+    this.rightRimDebug?.destroy();
+    this.backboardDebug?.destroy();
   }
 }

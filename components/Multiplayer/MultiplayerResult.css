@@ -168,7 +168,7 @@
   inset: 0;
   width: 100%;
   background: #ffe4a0;
-  transform: scaleX(var(--round-progress, 1));
+  transform: scaleX(var(--level-progress, 1));
   transform-origin: left center;
   transition: transform .2s linear;
 }

@@ -53,8 +53,8 @@ export function RejoinMatch(match, userId) {
         </div>
 
         <div>
-          <span>ROUND</span>
-          <strong>${match.currentRound} / ${match.totalRounds}</strong>
+          <span>LEVEL</span>
+          <strong>${match.currentLevel} / ${match.totalLevels}</strong>
         </div>
 
         <div>
@@ -72,7 +72,7 @@ export function RejoinMatch(match, userId) {
             <img src="${characterPath}character_${Number(player.slot)}_front_idle.png" alt="" draggable="false">
 
             <div>
-              <strong>${escapeHTML(player.username)} ${player.id === userId ? "<small>YOU</small>" : ""}</strong>
+              <strong>${escapeHTML(player.displayName || player.username)} ${player.id === userId ? "<small>YOU</small>" : ""}</strong>
               <span class="rj-player-status">${player.abandoned ? "● ABANDONED" : player.connected ? "● CONNECTED" : "● OFFLINE"}</span>
             </div>
 
@@ -130,7 +130,8 @@ function stopCountdown() {
 /* BUTTON STATES */
 
 function updateButtons() {
-    const locked = Boolean(getActiveMatch()) || pending || forfeiting;
+    // Creating or joining another room explicitly forfeits the old match.
+    const locked = pending || forfeiting;
 
     document.querySelectorAll('[data-action="create-room"], #join-room-form button, #join-room-form input').forEach(element => {
         if (locked) {

@@ -1,26 +1,28 @@
 export const BASKET_CONFIG = {
-  rim: {
-    width: 84,
-    radius: 5,
-    restitution: 0.7,
-    friction: 0.1
-  },
+    rim: {
+        width: 72,
+        radius: 8,
+        offsetX: 24,
+        offsetY: 28,
+        restitution: 0.7,
+        friction: 0.1
+    },
 
-  sensor: {
-    // This is a scoring zone, not a visible guide. Its offsets place it in
-    // the opening of basket_v2.png, relative to each level's basket anchor.
-    width: 50,
-    height: 18,
-    offsetX: 20,
-    offsetY: 28
-  },
+    sensor: {
+        width: 56,
+        height: 6,
+        offsetX: 24,
+        offsetY: 28
+    },
 
-  backboard: {
-    width: 10,
-    height: 100,
-    restitution: 0.8,
-    friction: 0.05
-  },
+    backboard: {
+        width: 10,
+        height: 72,
+        offsetX: 62,
+        offsetY: -18,
+        restitution: 0.8,
+        friction: 0.05
+    },
 
-  debug: false
+    debug: false
 };

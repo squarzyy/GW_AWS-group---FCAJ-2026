@@ -30,7 +30,7 @@ export async function createRankRepository(database) {
           userId: "$match.finalResult.players.id",
           totalScore: { $ifNull: ["$match.finalResult.totalScore", 0] },
           completedMaps: { $ifNull: ["$match.finalResult.completedMaps", 0] },
-          totalRounds: { $ifNull: ["$match.finalResult.totalRounds", 0] },
+          totalLevels: { $ifNull: ["$match.finalResult.totalLevels", 0] },
           totalStars: { $ifNull: ["$match.finalResult.totalStars", 0] },
           totalPasses: { $ifNull: ["$match.finalResult.totalPasses", 0] },
           victory: { $ifNull: ["$match.finalResult.victory", false] }
@@ -83,7 +83,7 @@ export async function createRankRepository(database) {
           rankPoints: { $sum: "$earnedRP" },
           bestScore: { $max: "$totalScore" },
           completedMaps: { $sum: "$completedMaps" },
-          totalMapsPlayed: { $sum: "$totalRounds" },
+          totalMapsPlayed: { $sum: "$totalLevels" },
           starsCollected: { $sum: "$totalStars" },
           successfulPasses: { $sum: "$totalPasses" }
         }
@@ -99,7 +99,7 @@ export async function createRankRepository(database) {
 
     const accounts = await users.find(
       {},
-      { projection: { _id: 0, id: 1, username: 1 } }
+      { projection: { _id: 0, id: 1, username: 1, displayName: 1 } }
     ).toArray();
 
     const statsByUser = new Map(
@@ -120,6 +120,7 @@ export async function createRankRepository(database) {
       return {
         userId: user.id,
         username: user.username,
+        displayName: user.displayName,
 
         rankPoints,
         rankTier: getRankProgress(rankPoints),

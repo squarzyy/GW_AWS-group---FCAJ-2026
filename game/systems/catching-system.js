@@ -25,9 +25,6 @@ export class CatchingSystem {
 
             const otherBody = bodyA === ballBody ? bodyB : bodyB === ballBody ? bodyA : null;
 
-            // A ball becomes a rebound after hitting a crate, platform, or
-            // other level object. The throwing Bro can also recover a ball
-            // that falls back down into their catch area.
             if (otherBody?.isStatic && !otherBody.isSensor && otherBody.label !== "ground" && otherBody.label !== "boundary") {
                 scene.ballSystem.hasRebounded = true;
             }
@@ -64,8 +61,6 @@ export class CatchingSystem {
         const previousPlayerIndex = this.scene.turn;
         this.scene.ballSystem.holdBall(playerIndex);
 
-        // A self-catch after a rebound is a useful recovery move, not a pass.
-        // It must never consume or award one of the six pass routes.
         if (previousPlayerIndex === playerIndex) return;
 
         const route = `${previousPlayerIndex}->${playerIndex}`;
@@ -74,6 +69,7 @@ export class CatchingSystem {
         if (scoredPass) {
             this.scene.passBonusRoutes.add(route);
             this.scene.successfulPasses = this.scene.passBonusRoutes.size;
+            this.scene.updateHud();
         }
 
         const receiver = this.scene.players[playerIndex];

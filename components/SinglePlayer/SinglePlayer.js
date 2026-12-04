@@ -100,7 +100,7 @@ export function SinglePlayer(user = null) {
 
               <span class="sport-card-meta">
                 <span>CASUAL MODE</span>
-                <span>01</span>
+               
               </span>
 
               <span class="sport-card-title">OFFLINE</span>
@@ -158,7 +158,7 @@ export function SinglePlayer(user = null) {
 
               <span class="sport-card-meta">
                 <span>COMPETITIVE MODE</span>
-                <span>02</span>
+                
               </span>
 
               <span class="sport-card-title">RANKED</span>

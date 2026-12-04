@@ -37,7 +37,7 @@ export class BallSystem {
     this.hasRebounded = false;
 
     this.turnText.setPosition(player.x, player.y - player.displayHeight - 12);
-    this.turnText.setText(`BRO ${playerIndex + 1}`);
+    this.turnText.setText(scene.getDisplayNameForPosition?.(playerIndex) ?? `BRO ${player.characterId ?? playerIndex + 1}`);
     this.turnText.setVisible(true);
 
     scene.aimingSystem?.setEnabled(true);

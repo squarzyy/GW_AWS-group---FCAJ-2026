@@ -1,11 +1,11 @@
 import { level01 } from "./level01.js";
 import { level02 } from "./level02.js";
 import { level03 } from "./level03.js";
+import { level04 } from "./level04.js";
 
-export const levels = { 1: level01, 2: level02, 3: level03 };
 
-// Keep gameplay defaults and difficulty presentation in one place so new
-// levels only need to declare their difficulty (and optionally an override).
+export const levels = { 1: level01, 2: level02, 3: level03, 4: level04 };
+
 export const DEFAULT_ATTEMPTS = 5;
 
 export const DIFFICULTY_META = {

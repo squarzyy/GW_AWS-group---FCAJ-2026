@@ -1,7 +1,7 @@
 const TIME_LIMITS = { easy: 60, medium: 75, hard: 90, insane: 120 };
 
 const STUCK_DURATION = 3000;
-const STUCK_SPEED = 0.5;
+const STUCK_SPEED = 1.5;
 
 export class MatchSystem {
     constructor(scene) {
@@ -74,6 +74,8 @@ export class MatchSystem {
         });
     }
 
+    /* Stuck Ball Countdown */
+
     updateStuckCountdown() {
         const scene = this.scene;
         const ball = scene.ball;
@@ -83,9 +85,14 @@ export class MatchSystem {
             return false;
         }
 
-        if (!this.stuckSurface) {
-            if (!this.isBallRestingOnObject() || ball.body.speed > STUCK_SPEED) return false;
+        const isResting = this.isBallRestingOnObject() && ball.body.speed <= STUCK_SPEED;
 
+        if (!isResting) {
+            this.clearStuckCountdown();
+            return false;
+        }
+
+        if (!this.stuckSurface) {
             this.stuckSurface = true;
             this.stuckStartedAt = performance.now();
 
@@ -246,7 +253,7 @@ export class MatchSystem {
 
     /* Cleanup */
 
-    destroy() {ok
+    destroy() {
         this.clearStuckCountdown();
 
         this.scene.matter?.world?.off("collisionstart", this.onCollision);

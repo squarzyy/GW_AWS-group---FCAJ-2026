@@ -11,21 +11,21 @@ function ScoreRow(label, value) {
   `;
 }
 
-export function RoundSummary(state, userId) {
+export function LevelSummary(state, userId) {
   const match = state.match;
-  const result = match.roundResult;
+  const result = match.levelResult;
   const score = result.score;
   const isHost = state.hostId === userId;
-  const nextRoundDeadline = Number(match.nextRoundDeadline);
-  const countdownData = `data-round-deadline="${nextRoundDeadline}" data-round-duration="30000"`;
+  const nextLevelDeadline = Number(match.nextLevelDeadline);
+  const countdownData = `data-level-deadline="${nextLevelDeadline}" data-level-duration="30000"`;
 
   return `
     <section class="mr-panel">
 
-      <span class="mr-eyebrow">ROUND ${match.currentRound} / ${match.totalRounds}</span>
+      <span class="mr-eyebrow">LEVEL ${match.currentLevel} / ${match.totalLevels}</span>
 
       <h2 class="${result.victory ? "mr-victory" : "mr-defeat"}">
-        ${result.victory ? "LEVEL COMPLETE!" : "ROUND OVER"}
+        ${result.victory ? "LEVEL COMPLETE!" : "LEVEL OVER"}
       </h2>
 
       <p class="mr-subtitle">${escapeHTML(result.levelName)} — ${escapeHTML(result.reason)}</p>
@@ -45,7 +45,7 @@ export function RoundSummary(state, userId) {
       </div>
 
       <div class="mr-total">
-        <span>ROUND SCORE</span>
+        <span>LEVEL SCORE</span>
         <strong>${score.totalScore.toLocaleString()} PTS</strong>
       </div>
 
@@ -82,21 +82,21 @@ export function FinalSummary(state) {
         ${result.victory ? "SQUAD VICTORY!" : "MATCH COMPLETE"}
       </h2>
 
-      <p class="mr-subtitle">${result.completedMaps} / ${match.totalRounds} MAPS COMPLETED</p>
+      <p class="mr-subtitle">${result.completedMaps} / ${match.totalLevels} MAPS COMPLETED</p>
 
       <div class="mr-breakdown">
-        ${match.roundResults.map(round => `
+        ${match.levelResults.map(level => `
           <div class="mr-map-result">
             <div>
-              <span>ROUND ${round.round}</span>
-              <strong>${escapeHTML(round.levelName)}</strong>
+              <span>LEVEL ${level.level}</span>
+              <strong>${escapeHTML(level.levelName)}</strong>
             </div>
 
-            <span class="${round.victory ? "mr-success" : "mr-failed"}">
-              ${round.victory ? "CLEARED" : "FAILED"}
+            <span class="${level.victory ? "mr-success" : "mr-failed"}">
+              ${level.victory ? "CLEARED" : "FAILED"}
             </span>
 
-            <strong>${round.score.totalScore} PTS</strong>
+            <strong>${level.score.totalScore} PTS</strong>
           </div>
         `).join("")}
       </div>
@@ -109,7 +109,7 @@ export function FinalSummary(state) {
       <div class="mr-players">
         ${result.players.map(player => `
           <div class="mr-player-result">
-            <span>${escapeHTML(player.username)}</span>
+            <span>${escapeHTML(player.displayName || player.username)}</span>
             <strong>+${player.score.toLocaleString()} PTS</strong>
           </div>
         `).join("")}
@@ -134,7 +134,7 @@ export function PausedSummary(state) {
       <h2 class="mr-defeat">MATCH PAUSED</h2>
 
       <p class="mr-subtitle">
-        ${escapeHTML(disconnected.map(player => player.username).join(", ") || "A teammate")} disconnected.
+        ${escapeHTML(disconnected.map(player => player.displayName || player.username).join(", ") || "A teammate")} disconnected.
       </p>
 
       <div class="mr-waiting">WAITING FOR TEAMMATE...</div>

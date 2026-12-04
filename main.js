@@ -343,7 +343,7 @@ function showMultiplayerHome(message = "Create a room or join your friends using
 }
 
 function setRoomButtonsDisabled(disabled) {
-  const buttons = document.querySelectorAll('[data-action="toggle-ready"], [data-action="start-match"], [data-action="leave-room"], [data-action="create-room"], #join-room-form button');
+  const buttons = document.querySelectorAll('[data-action="toggle-ready"], [data-action="start-match"], [data-action="leave-room"], [data-action="select-bro"], [data-action="random-bro"], [data-action="cycle-bro"], [data-action="create-room"], #join-room-form button');
 
   buttons.forEach(button => {
     if (disabled) {
@@ -411,14 +411,6 @@ function requestLeaveRoom(destination = null) {
   }
 
   if (pendingRoomAction) return;
-
-  const isHost = currentRoomState.hostId === auth.user?.id;
-  const hasTeammates = currentRoomState.players.length > 1;
-  const leaveMessage = isHost && hasTeammates
-    ? "Leaving will transfer the HOST crown to a teammate. Continue?"
-    : "Are you sure you want to leave this room?";
-
-  if (!window.confirm(leaveMessage)) return;
 
   pendingNavigation = destination;
   pendingLeave = true;
@@ -697,29 +689,29 @@ function connectSocket() {
 
   /* HOST TRANSFERRED */
 
-  connection.on("host:transferred", ({ hostId, username }) => {
+  connection.on("host:transferred", ({ hostId, username, displayName }) => {
     if (socket !== connection) return;
 
     if (hostId === auth.user?.id) {
       gameplayController?.showNetworkMessage("YOU ARE NOW THE ROOM HOST");
     } else {
-      gameplayController?.showNetworkMessage(`${username} IS THE NEW HOST`);
+      gameplayController?.showNetworkMessage(`${displayName || username} IS THE NEW HOST`);
     }
   });
 
   /* CHARACTER TAKEOVER */
 
-  connection.on("character:claimed", ({ newOwnerId, username, slot, controlledSlots }) => {
+  connection.on("character:claimed", ({ newOwnerId, username, displayName, slot, controlledSlots }) => {
     if (socket !== connection) return;
 
     if (newOwnerId === auth.user?.id) {
       if (Array.isArray(controlledSlots) && controlledSlots.length >= 3) {
         gameplayController?.showAllOnYouNow();
       } else {
-        gameplayController?.showTakeoverNotice(username, slot, true);
+        gameplayController?.showTakeoverNotice(displayName || username, slot, true);
       }
     } else {
-      gameplayController?.showTakeoverNotice(username, slot, false);
+      gameplayController?.showTakeoverNotice(displayName || username, slot, false);
     }
   });
 
@@ -991,8 +983,6 @@ app.addEventListener("click", event => {
       const userId = actionButton.dataset.userId;
 
       if (!userId || !socket?.connected || !roomCode) break;
-      if (!window.confirm("Remove this player from the room?")) break;
-
       socket.emit("room:kick", { code: roomCode, userId });
       break;
     }
@@ -1048,6 +1038,56 @@ app.addEventListener("click", event => {
       break;
     }
 
+    case "select-bro": {
+      if (currentRoomState?.status !== "lobby") break;
+
+      const bro = Number(actionButton.dataset.bro);
+
+      if (![1, 2, 3].includes(bro)) break;
+
+      emitRoomAction("player:select-bro", { code: roomCode, bro });
+
+      break;
+    }
+
+    case "random-bro": {
+      if (currentRoomState?.status !== "lobby") break;
+
+      const mine = currentRoomState.players.find(player => player.id === auth.user?.id);
+      const taken = new Set(currentRoomState.players.filter(player => player.id !== mine?.id).map(player => player.bro ?? player.slot));
+      const available = [1, 2, 3].filter(bro => !taken.has(bro));
+
+      if (available.length < 2) break;
+
+      const bro = available[Math.floor(Math.random() * available.length)];
+
+      emitRoomAction("player:select-bro", { code: roomCode, bro });
+
+      break;
+    }
+
+    case "cycle-bro": {
+      if (currentRoomState?.status !== "lobby") break;
+
+      const mine = currentRoomState.players.find(player => player.id === auth.user?.id);
+      const direction = Number(actionButton.dataset.direction);
+
+      if (!mine || ![-1, 1].includes(direction)) break;
+
+      const taken = new Set(currentRoomState.players.filter(player => player.id !== mine.id).map(player => player.bro ?? player.slot));
+      const choices = [1, 2, 3].filter(bro => !taken.has(bro));
+      const current = mine.bro ?? mine.slot;
+      const index = choices.indexOf(current);
+
+      if (choices.length < 2 || index === -1) break;
+
+      const bro = choices[(index + direction + choices.length) % choices.length];
+
+      emitRoomAction("player:select-bro", { code: roomCode, bro });
+
+      break;
+    }
+
     case "leave-room":
       requestLeaveRoom();
       break;
@@ -1081,6 +1121,43 @@ app.addEventListener("click", event => {
 });
 
 /* ========================================
+   WAITING LOBBY KEYBOARD CONTROLS
+======================================== */
+
+document.addEventListener("keydown", event => {
+  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (currentPage !== "multiplayer" || currentRoomState?.status !== "lobby") return;
+
+  const target = event.target;
+  const isTyping = target instanceof HTMLElement && target.matches("input, textarea, select, [contenteditable='true']");
+
+  if (isTyping) return;
+
+  if (event.key === "Enter") {
+    const readyButton = document.querySelector('[data-action="toggle-ready"]');
+
+    event.preventDefault();
+
+    if (!readyButton?.disabled) {
+      readyButton.click();
+    }
+
+    return;
+  }
+
+  const direction = event.key === "ArrowLeft" ? "-1" : event.key === "ArrowRight" ? "1" : null;
+
+  if (!direction) return;
+
+  const broButton = document.querySelector(`[data-action="cycle-bro"][data-direction="${direction}"]`);
+
+  if (!broButton?.disabled) {
+    event.preventDefault();
+    broButton.click();
+  }
+});
+
+/* ========================================
    FORM EVENTS
 ======================================== */
 
@@ -1096,6 +1173,7 @@ app.addEventListener("change", async event => {
 
     await auth.updateProfile({
       username: auth.user.username,
+      displayName: auth.user.displayName,
       birthDate: auth.user.birthDate,
       avatar
     });
@@ -1138,7 +1216,7 @@ app.addEventListener("submit", async event => {
     if (form.id === "profile-form") {
       const data = new FormData(form);
 
-      const payload = { username: data.get("username"), birthDate: data.get("birthDate"), avatar: data.get("removeAvatar") ? "" : (auth.user.avatar || "") };
+      const payload = { displayName: data.get("displayName"), username: data.get("username"), birthDate: data.get("birthDate"), avatar: data.get("removeAvatar") ? "" : (auth.user.avatar || "") };
 
       const avatar = await avatarFromFile(data.get("avatar"));
 
@@ -1198,7 +1276,7 @@ window.addEventListener("pmb:game-end", ({ detail }) => {
   overlay.innerHTML = `
     <section class="sp-result-panel">
       <span class="sp-result-eyebrow">${currentMode === "ranked" ? "RANKED RUN" : "OFFLINE RUN"} / LEVEL ${String(detail.levelId).padStart(2, "0")}</span>
-      <h2 class="${detail.victory ? "sp-result-victory" : "sp-result-defeat"}">${detail.victory ? "LEVEL COMPLETE!" : "ROUND OVER"}</h2>
+      <h2 class="${detail.victory ? "sp-result-victory" : "sp-result-defeat"}">${detail.victory ? "LEVEL COMPLETE!" : "LEVEL OVER"}</h2>
       <p class="sp-result-subtitle">${detail.reason}</p>
 
       <div class="sp-result-stars">

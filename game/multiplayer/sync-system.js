@@ -53,6 +53,7 @@ export class SyncSystem {
     if (!ball?.body) return;
 
     if (data.state === "held") {
+      this.clearStuckEffect();
       this.targetBall = null;
 
       const player = scene.players[scene.turn];
@@ -70,7 +71,7 @@ export class SyncSystem {
 
       scene.ballSystem.turnText
         .setPosition(player.x, player.y - player.displayHeight - 12)
-        .setText(`BRO ${scene.turn + 1}`)
+        .setText(scene.getDisplayNameForPosition?.(scene.turn) ?? `BRO ${player.characterId ?? scene.turn + 1}`)
         .setVisible(true);
 
       return;
@@ -99,6 +100,7 @@ export class SyncSystem {
     }
 
     if (data.state === "hidden") {
+      this.clearStuckEffect();
       this.targetBall = null;
 
       ball.setVisible(false);
@@ -179,6 +181,19 @@ export class SyncSystem {
     this.graphics.clear();
   }
 
+  /* Clear Stuck Effect */
+
+  clearStuckEffect() {
+    this.stuckTimers?.forEach(timer => timer.remove(false));
+    this.stuckTimers = [];
+
+    if (this.stuckLabel) {
+      this.scene.tweens.killTweensOf(this.stuckLabel);
+      this.stuckLabel.destroy();
+      this.stuckLabel = null;
+    }
+  }
+
   showStuckEffect(x, y, duration = 3000) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
 
@@ -234,6 +249,8 @@ export class SyncSystem {
   /* Cleanup */
 
   destroy() {
+    this.clearStuckEffect();
+
     if (this.graphics?.scene) this.graphics.destroy();
 
     this.remoteAim = [];

@@ -67,12 +67,12 @@ export function registerMatchEvents({ socket, matchManager, handleEvent }) {
   });
 
   /* ======================================
-     NEXT ROUND
+     NEXT LEVEL
   ====================================== */
 
-  handleEvent("round:next-request", async ({ code }) => {
+  handleEvent("level:next-request", async ({ code }) => {
     code = normalizeCode(code);
 
-    await matchManager.nextRound(socket, code);
+    await matchManager.nextLevel(socket, code);
   });
 }

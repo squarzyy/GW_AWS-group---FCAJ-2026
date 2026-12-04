@@ -42,9 +42,9 @@ export function getMapConfig(levelId) {
   return level;
 }
 
-/* Round Configuration */
+/* Level Configuration */
 
-export function createRoundConfig(levelId) {
+export function createLevelConfig(levelId) {
   const level = getMapConfig(levelId);
   const difficulty = String(level.difficulty).toLowerCase();
   const timeLimit = level.timeLimit ?? TIME_LIMITS[difficulty] ?? 60;
@@ -67,30 +67,30 @@ export function createMapRotation() {
 
   return {
     mapOrder,
-    currentRound: 1,
+    currentLevel: 1,
     currentLevelId,
-    totalRounds: mapOrder.length,
+    totalLevels: mapOrder.length,
     completedMaps: []
   };
 }
 
-/* Next Map */
+/* Next Level */
 
-export function getNextMap(match) {
-  const nextRound = match.currentRound + 1;
+export function getNextLevel(match) {
+  const nextLevel = match.currentLevel + 1;
 
-  if (nextRound > match.totalRounds) {
+  if (nextLevel > match.totalLevels) {
     return null;
   }
 
   return {
-    currentRound: nextRound,
-    currentLevelId: match.mapOrder[nextRound - 1]
+    currentLevel: nextLevel,
+    currentLevelId: match.mapOrder[nextLevel - 1]
   };
 }
 
 /* Completion */
 
-export function isFinalRound(match) {
-  return match.currentRound >= match.totalRounds;
+export function isFinalLevel(match) {
+  return match.currentLevel >= match.totalLevels;
 }

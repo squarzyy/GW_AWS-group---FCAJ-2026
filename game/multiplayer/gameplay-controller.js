@@ -1,5 +1,5 @@
 import { MultiplayerGameplay, updateMultiplayerHud, applyPortraitTints } from "../../components/Multiplayer/MultiplayerGameplay.js";
-import { RoundSummary, FinalSummary, PausedSummary } from "../../components/Multiplayer/MultiplayerResult.js";
+import { LevelSummary, FinalSummary, PausedSummary } from "../../components/Multiplayer/MultiplayerResult.js";
 import { mountMultiplayerGame, destroyMultiplayerGame, getMultiplayerScene } from "./multiplayer-game.js";
 import { DEFAULT_ATTEMPTS, getDifficultyMeta } from "../levels/index.js";
 
@@ -11,7 +11,7 @@ export class GameplayController {
 
         this.state = null;
         this.options = null;
-        this.roundKey = null;
+        this.levelKey = null;
         this.overlayKey = null;
         this.hudKey = null;
         this.lastSequence = -1;
@@ -50,10 +50,18 @@ export class GameplayController {
             if (this.state) this.showNetworkMessage(message || "Invalid throw.");
         });
 
-        this.listen("ball:stuck", data => {
+        this.listen("ball:stuck", ({ currentLevel, x, y, duration }) => {
             const scene = getMultiplayerScene();
 
-            scene?.syncSystem?.showStuckEffect(data.x, data.y, data.duration);
+            if (!scene || currentLevel !== this.state?.match?.currentLevel) return;
+
+            scene.syncSystem?.showStuckEffect(x, y, duration);
+        });
+
+        this.listen("ball:unstuck", () => {
+            const scene = getMultiplayerScene();
+
+            scene?.syncSystem?.clearStuckEffect();
         });
     }
 
@@ -63,14 +71,14 @@ export class GameplayController {
         if (!state?.match) return;
 
         const match = state.match;
-        const key = `${state.code}:${match.id}:${match.currentRound}`;
+        const key = `${state.code}:${match.id}:${match.currentLevel}`;
 
-        const newRound = key !== this.roundKey || !this.app.querySelector(".mg-page");
+        const newLevel = key !== this.levelKey || !this.app.querySelector(".mg-page");
 
         this.state = state;
 
-        if (newRound) {
-            this.mountRound(key);
+        if (newLevel) {
+            this.mountLevel(key);
         } else {
             this.options.state = state;
 
@@ -85,12 +93,12 @@ export class GameplayController {
         this.updateOverlay();
     }
 
-    /* Mount Round */
+    /* Mount Level */
 
-    mountRound(key) {
+    mountLevel(key) {
         destroyMultiplayerGame();
 
-        this.roundKey = key;
+        this.levelKey = key;
         this.overlayKey = null;
         this.hudKey = null;
         this.lastSequence = -1;
@@ -110,7 +118,7 @@ export class GameplayController {
 
         <div class="mg-score-item">
           <span>LEVEL</span>
-          <strong id="mg-round-number">-- / --</strong>
+          <strong id="mg-level-number">-- / --</strong>
         </div>
 
         <div class="mg-score-item">
@@ -140,7 +148,7 @@ export class GameplayController {
             /* Scene Ready */
 
             onSceneReady: scene => {
-                if (this.roundKey !== key || this.options !== options) return;
+                if (this.levelKey !== key || this.options !== options) return;
 
                 this.sceneReady = true;
                 this.overlayKey = null;
@@ -151,7 +159,7 @@ export class GameplayController {
             /* Swish Completed */
 
             onSwishComplete: scene => {
-                if (this.roundKey !== key || this.options !== options) return;
+                if (this.levelKey !== key || this.options !== options) return;
 
                 this.swishCompleted = true;
                 this.overlayKey = null;
@@ -175,7 +183,7 @@ export class GameplayController {
         const match = this.state.match;
 
         if (snapshot.code !== this.state.code || snapshot.matchId !== match.id) return;
-        if (snapshot.currentRound !== match.currentRound) return;
+        if (snapshot.currentLevel !== match.currentLevel) return;
         if (!Number.isInteger(snapshot.sequence) || snapshot.sequence <= this.lastSequence) return;
 
         this.lastSequence = snapshot.sequence;
@@ -224,7 +232,7 @@ export class GameplayController {
             updateMultiplayerHud(state, this.userId);
         }
 
-        this.setText("mg-round-number", `${match.currentRound} / ${match.totalRounds}`);
+        this.setText("mg-level-number", `${match.currentLevel} / ${match.totalLevels}`);
         this.setText("mg-star-count", `★ ${match.starsCollected ?? 0} / ${match.stars?.length ?? 3}`);
         const difficulty = getDifficultyMeta(match.difficulty);
         this.setText("mg-difficulty", difficulty.label);
@@ -264,14 +272,14 @@ export class GameplayController {
             card?.style.setProperty("--reconnect-progress", `${Math.max(0, Math.min(1, (deadline - Date.now()) / 15000))}`);
         });
 
-        document.querySelectorAll("[data-round-deadline]").forEach(node => {
-            const deadline = Number(node.dataset.roundDeadline);
-            const duration = Number(node.dataset.roundDuration) || 30_000;
+        document.querySelectorAll("[data-level-deadline]").forEach(node => {
+            const deadline = Number(node.dataset.levelDeadline);
+            const duration = Number(node.dataset.levelDuration) || 30_000;
 
             if (!Number.isFinite(deadline)) return;
 
             const progress = Math.max(0, Math.min(1, (deadline - Date.now()) / duration));
-            node.style.setProperty("--round-progress", `${progress}`);
+            node.style.setProperty("--level-progress", `${progress}`);
         });
     }
 
@@ -288,19 +296,19 @@ export class GameplayController {
     shouldWaitForSwish(match) {
         if (!match) return false;
 
-        const roundEnded = match.phase === "round_summary" || match.phase === "finished";
+        const levelEnded = match.phase === "level_summary" || match.phase === "finished";
 
-        if (!roundEnded) return false;
+        if (!levelEnded) return false;
 
-        /* Wait for authoritative round result */
+        /* Wait for authoritative level result */
 
-        if (!match.roundResult) return true;
+        if (!match.levelResult) return true;
 
-        /* Losing a round does not require Swish */
+        /* Losing a level does not require Swish */
 
-        if (!match.roundResult.victory) return false;
+        if (!match.levelResult.victory) return false;
 
-        /* Winning a round must wait for animation */
+        /* Winning a level must wait for animation */
 
         return !this.sceneReady || !this.swishCompleted;
     }
@@ -332,7 +340,7 @@ export class GameplayController {
             return;
         }
 
-        const key = `${state.status}:${match.phase}:${match.currentRound}:${state.hostId}:${match.nextRoundDeadline ?? ""}:${Boolean(match.roundResult)}:${Boolean(match.finalResult)}`;
+        const key = `${state.status}:${match.phase}:${match.currentLevel}:${state.hostId}:${match.nextLevelDeadline ?? ""}:${Boolean(match.levelResult)}:${Boolean(match.finalResult)}`;
 
         if (key === this.overlayKey) return;
 
@@ -344,8 +352,8 @@ export class GameplayController {
             content = FinalSummary(state);
         } else if (state.status === "paused") {
             content = PausedSummary(state);
-        } else if (match.phase === "round_summary" && match.roundResult) {
-            content = RoundSummary(state, this.userId);
+        } else if (match.phase === "level_summary" && match.levelResult) {
+            content = LevelSummary(state, this.userId);
         }
 
         overlay.innerHTML = content;
@@ -361,9 +369,9 @@ export class GameplayController {
 
         if (!this.socket.connected || !this.state) return;
         if (this.state.hostId !== this.userId) return;
-        if (this.state.status !== "playing" || match?.phase !== "round_summary") return;
+        if (this.state.status !== "playing" || match?.phase !== "level_summary") return;
 
-        /* Prevent Early Round Transition */
+        /* Prevent Early Level Transition */
 
         if (this.shouldWaitForSwish(match)) return;
 
@@ -373,7 +381,7 @@ export class GameplayController {
 
         if (button) button.disabled = true;
 
-        this.socket.emit("round:next-request", {
+        this.socket.emit("level:next-request", {
             code: this.state.code
         });
     }
@@ -436,7 +444,7 @@ export class GameplayController {
 
         this.state = null;
         this.options = null;
-        this.roundKey = null;
+        this.levelKey = null;
         this.overlayKey = null;
         this.hudKey = null;
         this.lastSequence = -1;

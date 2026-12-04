@@ -5,26 +5,6 @@ const { Bodies, Composite } = Matter;
 const STAR_RADIUS = 22;
 const STAR_POINTS = 50;
 
-const STAR_POSITIONS = {
-  1: [
-    { id: 1, x: 315, y: 380 },
-    { id: 2, x: 665, y: 320 },
-    { id: 3, x: 1000, y: 240 }
-  ],
-
-  2: [
-    { id: 1, x: 320, y: 340 },
-    { id: 2, x: 730, y: 280 },
-    { id: 3, x: 1030, y: 230 }
-  ],
-
-  3: [
-    { id: 1, x: 325, y: 320 },
-    { id: 2, x: 705, y: 220 },
-    { id: 3, x: 1025, y: 135 }
-  ]
-};
-
 export class StarManager {
   constructor(world, level) {
     this.world = world;
@@ -37,7 +17,7 @@ export class StarManager {
   /* Create Stars */
 
   createStars() {
-    const positions = STAR_POSITIONS[this.level.id] || [];
+    const positions = this.level.stars || [];
 
     positions.forEach(position => {
       const body = Bodies.circle(position.x, position.y, STAR_RADIUS, { isStatic: true, isSensor: true, label: `star-${position.id}` });

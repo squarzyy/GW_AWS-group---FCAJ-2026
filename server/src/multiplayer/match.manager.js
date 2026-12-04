@@ -1,13 +1,13 @@
 import { randomUUID, randomInt } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { PhysicsManager } from "./physics.manager.js";
-import { createMapRotation, createRoundConfig, getMapConfig, getNextMap, isFinalRound } from "./map.manager.js";
-import { calculateLiveScore, calculateRoundScore, calculateMatchScore } from "./score.manager.js";
+import { createMapRotation, createLevelConfig, getMapConfig, getNextLevel, isFinalLevel } from "./map.manager.js";
+import { calculateLiveScore, calculateLevelScore, calculateMatchScore } from "./score.manager.js";
 
 const FIXED_DELTA = 1000 / 60;
 const SNAPSHOT_INTERVAL = 50;
 const MAX_PHYSICS_STEPS = 15;
-const ROUND_SUMMARY_DURATION = 30_000;
+const LEVEL_SUMMARY_DURATION = 30_000;
 
 export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
     const runtimes = new Map();
@@ -16,7 +16,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
     let loopTimer = null;
 
     /* ======================================
-       ROUND INITIALIZATION
+       LEVEL INITIALIZATION
     ====================================== */
 
     function shuffle(values) {
@@ -30,13 +30,37 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         return result;
     }
 
-    function createRound(levelId) {
-        const config = createRoundConfig(levelId);
+    function createLevel(levelId, room) {
+        const config = createLevelConfig(levelId);
         const level = structuredClone(getMapConfig(levelId));
+        const activePlayers = [...room.players.values()]
+            .filter(player => !player.abandoned)
+            .sort((a, b) => (a.bro ?? a.slot) - (b.bro ?? b.slot));
+        const previousBroPositions = room.match?.broPositions;
+        const getControlledBros = player => {
+            const slots = player.controlledSlots ?? [player.slot];
 
-        // The pass chain is authored around the map's left-to-right player
-        // layout. Bro ownership is randomised per match, but their physical
-        // spawn order must remain stable for catches and the final basket.
+            // `controlledSlots` are court positions. Convert them back to
+            // persistent Bro identities before the next court shuffle.
+            return slots.map(slot => previousBroPositions?.[slot - 1] ?? player.bro ?? player.slot);
+        };
+        const ownedBros = activePlayers.flatMap(getControlledBros);
+        const broPositions = shuffle([...new Set(ownedBros)]);
+
+        // Ownership can change after an AFK takeover. Preserve those Bro
+        // identities; only their left-to-right court positions rotate.
+        level.players = level.players.map((player, index) => ({
+            ...player,
+            character: broPositions[index]
+        }));
+
+        for (const player of activePlayers) {
+            player.controlledSlots = getControlledBros(player)
+                .map(bro => broPositions.indexOf(bro) + 1)
+                .filter(slot => slot > 0)
+                .sort((a, b) => a - b);
+        }
+
         const physics = new PhysicsManager(level);
 
         return {
@@ -50,11 +74,12 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                 sequence: 0,
                 pendingResult: null
             },
-            playerPositions: level.players.map(({ x, y }) => ({ x, y }))
+            playerPositions: level.players.map(({ x, y }) => ({ x, y })),
+            broPositions
         };
     }
 
-    function resetRoundState(match, config) {
+    function resetLevelState(match, config) {
         Object.assign(match, {
             phase: "playing",
             currentLevelId: config.levelId,
@@ -69,12 +94,13 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             passBonusRoutes: [],
             starsCollected: 0,
             liveScore: 0,
-            roundResult: null,
-            nextRoundDeadline: null,
+            levelResult: null,
+            nextLevelDeadline: null,
             ball: null,
             stars: [],
             directions: [],
-            roundStartedAt: Date.now()
+            broPositions: [],
+            levelStartedAt: Date.now()
         });
     }
 
@@ -211,7 +237,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             sequence: runtime.sequence,
             status: room.status,
             phase: match.phase,
-            currentRound: match.currentRound,
+            currentLevel: match.currentLevel,
             currentLevelId: match.currentLevelId,
             turnIndex: match.turnIndex,
             attempts: match.attempts,
@@ -220,10 +246,11 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             starsCollected: match.starsCollected,
             liveScore: match.liveScore,
             totalScore: match.totalScore,
-            nextRoundDeadline: match.nextRoundDeadline,
+            nextLevelDeadline: match.nextLevelDeadline,
             ball: match.ball,
             stars: match.stars,
-            directions: match.directions
+            directions: match.directions,
+            broPositions: match.broPositions
         };
 
         io.to(room.code).volatile.emit("match:snapshot", snapshot);
@@ -253,11 +280,8 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                 throw new Error("All players must be connected and ready.");
             }
 
-            randomizeCharacterSlots(room);
-            assignOpenSlots(room);
-
             const rotation = createMapRotation();
-            const { physics, config, runtime, playerPositions } = createRound(rotation.currentLevelId);
+            const { physics, config, runtime, playerPositions, broPositions } = createLevel(rotation.currentLevelId, room);
 
             const previousMatch = room.match;
 
@@ -268,11 +292,12 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                 totalScore: 0,
                 totalStars: 0,
                 totalPasses: 0,
-                roundResults: []
+                levelResults: []
             };
 
-            resetRoundState(room.match, config);
+            resetLevelState(room.match, config);
             room.match.playerPositions = playerPositions;
+            room.match.broPositions = broPositions;
 
             room.status = "playing";
 
@@ -297,9 +322,9 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                 code,
                 matchId: room.match.id,
                 mapOrder: room.match.mapOrder,
-                currentRound: room.match.currentRound,
+                currentLevel: room.match.currentLevel,
                 currentLevelId: room.match.currentLevelId,
-                totalRounds: room.match.totalRounds,
+                totalLevels: room.match.totalLevels,
                 activePlayerId: room.match.ball.holderId
             });
 
@@ -410,7 +435,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             io.to(code).emit("throw:accepted", {
                 code,
                 matchId: room.match.id,
-                currentRound: room.match.currentRound,
+                currentLevel: room.match.currentLevel,
                 by: socket.user.id,
                 ...throwData
             });
@@ -418,7 +443,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             emitRoom(room);
             emitSnapshot(room, runtime, true);
 
-            console.log(`[Multiplayer] ${socket.user.username} threw the ball | Round ${room.match.currentRound}`);
+            console.log(`[Multiplayer] ${socket.user.username} threw the ball | Level ${room.match.currentLevel}`);
         });
     }
 
@@ -437,8 +462,19 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                 case "BALL_STUCK": {
                     io.to(room.code).emit("ball:stuck", {
                         code: room.code,
-                        currentRound: match.currentRound,
+                        currentLevel: match.currentLevel,
                         ...event
+                    });
+
+                    changed = true;
+
+                    break;
+                }
+
+                case "BALL_UNSTUCK": {
+                    io.to(room.code).emit("ball:unstuck", {
+                        code: room.code,
+                        currentLevel: match.currentLevel
                     });
 
                     changed = true;
@@ -451,7 +487,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
 
                     io.to(room.code).emit("star:collected", {
                         code: room.code,
-                        currentRound: match.currentRound,
+                        currentLevel: match.currentLevel,
                         ...event,
                         liveScore: match.liveScore
                     });
@@ -480,7 +516,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
 
                     io.to(room.code).emit("pass:completed", {
                         code: room.code,
-                        currentRound: match.currentRound,
+                        currentLevel: match.currentLevel,
                         from: event.from,
                         to: event.to,
                         points: scoredPass ? 100 : 0,
@@ -499,7 +535,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
 
                     io.to(room.code).emit("ball:lost", {
                         code: room.code,
-                        currentRound: match.currentRound,
+                        currentLevel: match.currentLevel,
                         reason: event.reason,
                         x: event.x,
                         y: event.y,
@@ -507,7 +543,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                     });
 
                     if (match.attempts <= 0) {
-                        completeRound(room, runtime, false, "OUT OF BALLS");
+                        completeLevel(room, runtime, false, "OUT OF BALLS");
                     } else {
                         runtime.physics.resetBall();
 
@@ -520,7 +556,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                 }
 
                 case "BASKET_SCORED": {
-                    completeRound(room, runtime, true, "LEVEL COMPLETE");
+                    completeLevel(room, runtime, true, "LEVEL COMPLETE");
 
                     changed = true;
 
@@ -533,10 +569,10 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
     }
 
     /* ======================================
-       ROUND COMPLETION
+       LEVEL COMPLETION
     ====================================== */
 
-    function completeRound(room, runtime, victory, reason) {
+    function completeLevel(room, runtime, victory, reason) {
         const match = room.match;
 
         if (match.phase !== "playing") return;
@@ -548,7 +584,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
 
         match.ball = { ...match.ball, state: "hidden", holderId: null };
 
-        const score = calculateRoundScore({
+        const score = calculateLevelScore({
             victory,
             difficulty: match.difficulty,
             successfulPasses: match.successfulPasses,
@@ -557,7 +593,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         });
 
         const result = {
-            round: match.currentRound,
+            level: match.currentLevel,
             levelId: match.currentLevelId,
             levelName: match.levelName,
             difficulty: match.difficulty,
@@ -571,33 +607,34 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             completedAt: Date.now()
         };
 
-        match.roundResults.push(result);
-        match.roundResult = result;
+        match.levelResults.push(result);
+        match.levelResult = result;
 
         if (victory) {
             match.completedMaps.push(match.currentLevelId);
         }
 
-        const summary = calculateMatchScore(match.roundResults);
+        const summary = calculateMatchScore(match.levelResults);
 
         match.totalScore = summary.totalScore;
         match.totalStars = summary.totalStars;
         match.totalPasses = summary.totalPasses;
 
-        const finalRound = isFinalRound(match);
+        const finalLevel = isFinalLevel(match);
 
-        if (finalRound) {
+        if (finalLevel) {
             match.phase = "finished";
             match.endedAt = Date.now();
 
             match.finalResult = {
                 ...summary,
-                victory: summary.completedMaps === match.totalRounds,
+                victory: summary.completedMaps === match.totalLevels,
                 players: [...room.players.values()]
                     .filter(player => !player.abandoned)
                     .map(player => ({
                         id: player.id,
                         username: player.username,
+                        displayName: player.displayName,
                         slot: player.slot,
                         score: summary.totalScore
                     }))
@@ -606,13 +643,13 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             room.status = "finished";
 
         } else {
-            match.phase = "round_summary";
-            match.nextRoundDeadline = Date.now() + ROUND_SUMMARY_DURATION;
+            match.phase = "level_summary";
+            match.nextLevelDeadline = Date.now() + LEVEL_SUMMARY_DURATION;
         }
 
         runtime.pendingResult = {
             result,
-            finalRound
+            finalLevel
         };
     }
 
@@ -634,26 +671,26 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         emitRoom(room);
         emitSnapshot(room, runtime, true);
 
-        io.to(room.code).emit("round:ended", {
+        io.to(room.code).emit("level:ended", {
             code: room.code,
             matchId: match.id,
             result: pending.result,
             totalScore: match.totalScore,
-            currentRound: match.currentRound,
-            totalRounds: match.totalRounds,
-            isFinalRound: pending.finalRound
+            currentLevel: match.currentLevel,
+            totalLevels: match.totalLevels,
+            isFinalLevel: pending.finalLevel
         });
 
-        console.log(`[Multiplayer] ${room.code} | Round ${match.currentRound} completed | ${pending.result.score.totalScore} PTS`);
+        console.log(`[Multiplayer] ${room.code} | Level ${match.currentLevel} completed | ${pending.result.score.totalScore} PTS`);
 
-        if (!pending.finalRound) return;
+        if (!pending.finalLevel) return;
 
         io.to(room.code).emit("match:ended", {
             code: room.code,
             matchId: match.id,
             made: match.finalResult.victory,
             result: match.finalResult,
-            roundResults: match.roundResults
+            levelResults: match.levelResults
         });
 
         console.log(`[Multiplayer] Match finished: ${room.code} | Total: ${match.totalScore} PTS`);
@@ -668,143 +705,145 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
     }
 
     /* ======================================
-       NEXT ROUND
+       NEXT LEVEL
     ====================================== */
 
-    async function advanceRound(room, code) {
-            const previousRuntime = runtimes.get(code);
+    async function advanceLevel(room, code) {
+        const previousRuntime = runtimes.get(code);
 
-            if (!previousRuntime) {
-                throw new Error("Match not found.");
+        if (!previousRuntime) {
+            throw new Error("Match not found.");
+        }
+
+        if (!["playing", "paused"].includes(room.status) || room.match.phase !== "level_summary") {
+            throw new Error("The current level has not ended.");
+        }
+
+        if (previousRuntime.pendingResult) {
+            throw new Error("Please wait until the level result is saved.");
+        }
+
+        const activePlayers = [...room.players.values()].filter(player => !player.abandoned && player.connected);
+
+        if (!activePlayers.length) {
+            throw new Error("At least one player must be connected.");
+        }
+
+        const next = getNextLevel(room.match);
+
+        if (!next) {
+            throw new Error("No remaining maps.");
+        }
+
+        const previousMatch = structuredClone(room.match);
+        const previousStatus = room.status;
+        const previousPlayers = new Map([...room.players].map(([id, player]) => [
+            id,
+            { ...player, controlledSlots: [...(player.controlledSlots ?? [player.slot])] }
+        ]));
+        const transfers = [];
+
+        // A taken-over player is no longer part of the next level. Their
+        // Bro ownership stays with the remaining players, while the old
+        // disconnected card disappears from the squad UI.
+        for (const [playerId, player] of room.players) {
+            if (player.abandoned) room.players.delete(playerId);
+        }
+
+        // Continuing to the next map is an explicit decision to continue
+        // without disconnected teammates. Give their characters to the
+        // connected squad now rather than leaving the room paused until
+        // the reconnect timer expires.
+        for (const source of room.players.values()) {
+            if (source.connected || source.abandoned) continue;
+
+            const slots = [...(source.controlledSlots ?? [source.slot])];
+
+            for (const slot of slots) {
+                const target = activePlayers.reduce((leastLoaded, player) =>
+                    (player.controlledSlots ?? [player.slot]).length < (leastLoaded.controlledSlots ?? [leastLoaded.slot]).length
+                        ? player
+                        : leastLoaded
+                );
+
+                target.controlledSlots = [...(target.controlledSlots ?? [target.slot]), slot]
+                    .sort((a, b) => a - b);
+
+                transfers.push({
+                    code,
+                    slot,
+                    previousOwnerId: source.id,
+                    newOwnerId: target.id,
+                    username: target.username,
+                    displayName: target.displayName,
+                    controlledSlots: [...target.controlledSlots],
+                    automatic: true,
+                    reason: "CONTINUED_TO_NEXT_MAP"
+                });
             }
 
-            if (!["playing", "paused"].includes(room.status) || room.match.phase !== "round_summary") {
-                throw new Error("The current round has not ended.");
-            }
+            source.connected = false;
+            source.abandoned = true;
+            source.abandonedAt = Date.now();
+            source.controlledSlots = [];
 
-            if (previousRuntime.pendingResult) {
-                throw new Error("Please wait until the round result is saved.");
-            }
+            delete source.disconnectedAt;
+            delete source.reconnectDeadline;
+            delete source.claimDeadline;
+        }
 
-            const activePlayers = [...room.players.values()].filter(player => !player.abandoned && player.connected);
+        room.status = "playing";
+        room.match.reconnect = null;
 
-            if (!activePlayers.length) {
-                throw new Error("At least one player must be connected.");
-            }
+        const { physics, config, runtime, playerPositions, broPositions } = createLevel(next.currentLevelId, room);
 
-            const next = getNextMap(room.match);
+        runtime.sequence = previousRuntime.sequence;
 
-            if (!next) {
-                throw new Error("No remaining maps.");
-            }
+        room.match.currentLevel = next.currentLevel;
 
-            const previousMatch = structuredClone(room.match);
-            const previousStatus = room.status;
-            const previousPlayers = new Map([...room.players].map(([id, player]) => [
-                id,
-                { ...player, controlledSlots: [...(player.controlledSlots ?? [player.slot])] }
-            ]));
-            const transfers = [];
+        resetLevelState(room.match, config);
+        room.match.playerPositions = playerPositions;
+        room.match.broPositions = broPositions;
 
-            // A taken-over player is no longer part of the next level. Their
-            // Bro ownership stays with the remaining players, while the old
-            // disconnected card disappears from the squad UI.
-            for (const [playerId, player] of room.players) {
-                if (player.abandoned) room.players.delete(playerId);
-            }
+        syncPhysicsState(room, runtime);
 
-            // Continuing to the next map is an explicit decision to continue
-            // without disconnected teammates. Give their characters to the
-            // connected squad now rather than leaving the room paused until
-            // the reconnect timer expires.
-            for (const source of room.players.values()) {
-                if (source.connected || source.abandoned) continue;
+        try {
+            await roomManager.saveRoom(room);
+        } catch (error) {
+            physics.destroy();
 
-                const slots = [...(source.controlledSlots ?? [source.slot])];
+            room.match = previousMatch;
+            room.status = previousStatus;
+            room.players = new Map([...previousPlayers].map(([id, player]) => [id, { ...player, controlledSlots: [...player.controlledSlots] }]));
 
-                for (const slot of slots) {
-                    const target = activePlayers.reduce((leastLoaded, player) =>
-                        (player.controlledSlots ?? [player.slot]).length < (leastLoaded.controlledSlots ?? [leastLoaded.slot]).length
-                            ? player
-                            : leastLoaded
-                    );
+            throw error;
+        }
 
-                    target.controlledSlots = [...(target.controlledSlots ?? [target.slot]), slot]
-                        .sort((a, b) => a - b);
+        previousRuntime.physics.destroy();
 
-                    transfers.push({
-                        code,
-                        slot,
-                        previousOwnerId: source.id,
-                        newOwnerId: target.id,
-                        username: target.username,
-                        controlledSlots: [...target.controlledSlots],
-                        automatic: true,
-                        reason: "CONTINUED_TO_NEXT_MAP"
-                    });
-                }
+        runtime.lastTime = performance.now();
 
-                source.connected = false;
-                source.abandoned = true;
-                source.abandonedAt = Date.now();
-                source.controlledSlots = [];
+        runtimes.set(code, runtime);
 
-                delete source.disconnectedAt;
-                delete source.reconnectDeadline;
-                delete source.claimDeadline;
-            }
+        io.to(code).emit("level:started", {
+            code,
+            matchId: room.match.id,
+            currentLevel: room.match.currentLevel,
+            currentLevelId: room.match.currentLevelId,
+            totalLevels: room.match.totalLevels
+        });
 
-            room.status = "playing";
-            room.match.reconnect = null;
+        emitRoom(room);
+        emitSnapshot(room, runtime, true);
 
-            const { physics, config, runtime, playerPositions } = createRound(next.currentLevelId);
+        for (const transfer of transfers) {
+            io.to(code).emit("character:claimed", transfer);
+        }
 
-            runtime.sequence = previousRuntime.sequence;
-
-            room.match.currentRound = next.currentRound;
-
-            resetRoundState(room.match, config);
-            room.match.playerPositions = playerPositions;
-
-            syncPhysicsState(room, runtime);
-
-            try {
-                await roomManager.saveRoom(room);
-            } catch (error) {
-                physics.destroy();
-
-                room.match = previousMatch;
-                room.status = previousStatus;
-                room.players = new Map([...previousPlayers].map(([id, player]) => [id, { ...player, controlledSlots: [...player.controlledSlots] }]));
-
-                throw error;
-            }
-
-            previousRuntime.physics.destroy();
-
-            runtime.lastTime = performance.now();
-
-            runtimes.set(code, runtime);
-
-            io.to(code).emit("round:started", {
-                code,
-                matchId: room.match.id,
-                currentRound: room.match.currentRound,
-                currentLevelId: room.match.currentLevelId,
-                totalRounds: room.match.totalRounds
-            });
-
-            emitRoom(room);
-            emitSnapshot(room, runtime, true);
-
-            for (const transfer of transfers) {
-                io.to(code).emit("character:claimed", transfer);
-            }
-
-            console.log(`[Multiplayer] ${code} | Round ${room.match.currentRound}/${room.match.totalRounds} | Map ${room.match.currentLevelId}`);
+        console.log(`[Multiplayer] ${code} | Level ${room.match.currentLevel}/${room.match.totalLevels} | Map ${room.match.currentLevelId}`);
     }
 
-    async function nextRound(socket, code) {
+    async function nextLevel(socket, code) {
         return roomManager.runExclusive(code, async () => {
             const room = rooms.get(code);
 
@@ -814,7 +853,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
 
             requireHost(socket, room);
 
-            return advanceRound(room, code);
+            return advanceLevel(room, code);
         });
     }
 
@@ -831,9 +870,9 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         const match = room.match;
         const now = performance.now();
 
-        if (match.phase === "round_summary") {
-            if (Number.isFinite(match.nextRoundDeadline) && Date.now() >= match.nextRoundDeadline) {
-                await advanceRound(room, room.code);
+        if (match.phase === "level_summary") {
+            if (Number.isFinite(match.nextLevelDeadline) && Date.now() >= match.nextLevelDeadline) {
+                await advanceLevel(room, room.code);
             }
 
             runtime.lastTime = now;
@@ -856,7 +895,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         match.remainingTime = Math.max(0, match.remainingTime - elapsed);
 
         if (match.remainingTime <= 0) {
-            completeRound(room, runtime, false, "TIME UP");
+            completeLevel(room, runtime, false, "TIME UP");
 
             await publishResult(room, runtime);
 
@@ -989,7 +1028,7 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         setDirection,
         relayAim,
         requestThrow,
-        nextRound,
+        nextLevel,
         startLoop,
         pause,
         resume,

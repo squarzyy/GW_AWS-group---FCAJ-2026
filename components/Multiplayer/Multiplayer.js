@@ -26,10 +26,10 @@ function CourtArt() {
 }
 
 export function Multiplayer(user = null) {
-  const username = escapeHTML(user?.username || "PLAYER");
+  const displayName = escapeHTML(user?.displayName || user?.username || "PLAYER");
   const avatar = user?.avatar
-    ? `<img src="${escapeHTML(user.avatar)}" alt="${username} avatar">`
-    : `<span aria-hidden="true">${escapeHTML((user?.username || "P").slice(0, 1).toUpperCase())}</span>`;
+    ? `<img src="${escapeHTML(user.avatar)}" alt="${displayName} avatar">`
+    : `<span aria-hidden="true">${escapeHTML((user?.displayName || user?.username || "P").slice(0, 1).toUpperCase())}</span>`;
 
   return `
     <main class="sport-page multiplayer-page">
@@ -47,9 +47,9 @@ export function Multiplayer(user = null) {
           PASS ME BRO<span>!</span>
         </div>
 
-        <button class="sport-account mp-account" type="button" data-action="open-account" aria-label="Open ${username}'s profile">
+        <button class="sport-account mp-account" type="button" data-action="open-account" aria-label="Open ${displayName}'s profile">
           <span class="mp-account-avatar">${avatar}</span>
-          <span>${username}</span>
+          <span>${displayName}</span>
         </button>
 
       </header>
@@ -100,7 +100,7 @@ export function Multiplayer(user = null) {
 
               <div class="sport-card-meta">
                 <span>HOST A GAME</span>
-                <span>01</span>
+                
               </div>
 
               <h2 class="sport-card-title">CREATE</h2>
@@ -165,7 +165,7 @@ export function Multiplayer(user = null) {
 
               <div class="sport-card-meta">
                 <span>JOIN YOUR BROS</span>
-                <span>02</span>
+              
               </div>
 
               <h2 class="sport-card-title">JOIN</h2>
@@ -209,11 +209,6 @@ export function Multiplayer(user = null) {
         <!-- ROOM STATE -->
 
         <section id="room-state" class="mp-room-state" hidden></section>
-
-        <div class="sport-bottom">
-          <span>THREE BROS. ONE BALL. ONE GOAL.</span>
-          <span>BETTER TOGETHER.</span>
-        </div>
 
       </section>
 

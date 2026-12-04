@@ -5,6 +5,49 @@ const PROP_PATH = `${ASSET_PATH}prop/`;
 const PLAYER_HEIGHT = 110;
 const BASKET_HEIGHT = 340;
 const BALL_SIZE = 45;
+const COURT_GROUND_TINT = 0x1a4278;
+const GROUND_TINT = 0xa85f38;
+const GROUND_BRICK_WIDTH = 256;
+
+const BRO_FILTERS = {
+  // Phaser bakes these into a canvas texture.  Its output reads lighter than
+  // the CSS-filtered Squad portraits, so retain the same hue while restoring
+  // their saturation and contrast here.
+  1: "sepia(1) saturate(4.5) hue-rotate(165deg) brightness(.88) contrast(1.08)",
+  2: "sepia(1) saturate(4.5) hue-rotate(345deg) brightness(.88) contrast(1.08)",
+  3: "sepia(1) saturate(4.5) hue-rotate(220deg) brightness(.88) contrast(1.08)"
+};
+
+// Kept in sync with the Home screen's three character filters.
+export function getBroFilter(characterId) {
+  return BRO_FILTERS[characterId] ?? "none";
+}
+
+export function getBroTexture(scene, sourceKey, characterId) {
+  const filter = getBroFilter(characterId);
+  if (filter === "none") return sourceKey;
+
+  const textureKey = `${sourceKey}_bro-${characterId}`;
+  if (scene.textures.exists(textureKey)) return textureKey;
+
+  const source = scene.textures.get(sourceKey)?.getSourceImage();
+  if (!source) return sourceKey;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = source.width;
+  canvas.height = source.height;
+
+  const context = canvas.getContext("2d");
+  if (!context) return sourceKey;
+
+  context.imageSmoothingEnabled = false;
+  context.filter = filter;
+  context.drawImage(source, 0, 0);
+  context.filter = "none";
+
+  scene.textures.addCanvas(textureKey, canvas);
+  return textureKey;
+}
 
 const textures = { ball: `${PROP_PATH}ball.png`, basket: `${PROP_PATH}basket_v2.png`, brick: `${PROP_PATH}brick.png`, crate: `${PROP_PATH}crate.png`, barrel: `${PROP_PATH}barrel.png` };
 
@@ -56,10 +99,15 @@ function buildBackground(scene, level) {
 
 function buildGround(scene, level) {
   const groundHeight = level.height - level.groundY;
+  const ground = scene.add.container(0, 0).setDepth(1);
+  for (let x = 0; x < level.width; x += GROUND_BRICK_WIDTH) {
+    const width = Math.min(GROUND_BRICK_WIDTH, level.width - x);
+    const brick = scene.add.image(x + width / 2, level.groundY + groundHeight / 2, "brick")
+      .setDisplaySize(width, groundHeight)
+      .setTint(GROUND_TINT);
 
-  const ground = scene.add.tileSprite(0, level.groundY, level.width, groundHeight, "brick")
-    .setOrigin(0, 0)
-    .setDepth(1);
+    ground.add(brick);
+  }
 
   const body = scene.matter.add.rectangle(level.width / 2, level.groundY + groundHeight / 2, level.width, groundHeight, { isStatic: true, friction: 0.8, label: "ground" });
 
@@ -70,7 +118,10 @@ function buildGround(scene, level) {
 
 function buildPlatforms(scene, level) {
   return level.platforms.map(platform => {
-    const image = scene.add.tileSprite(platform.x, platform.y, platform.width, platform.height, platform.texture || "brick")
+    // A platform is one large block, not a repeated wall of small bricks.
+    const image = scene.add.image(platform.x, platform.y, platform.texture || "brick")
+      .setDisplaySize(platform.width, platform.height)
+      .setTint(platform.tint ?? COURT_GROUND_TINT)
       .setDepth(2);
 
     const body = scene.matter.add.rectangle(platform.x, platform.y, platform.width, platform.height, { isStatic: true, friction: 0.8, label: "platform" });
@@ -97,9 +148,9 @@ function buildObstacles(scene, level) {
 
 function buildPlayers(scene, level) {
   return level.players.map((player, index) => {
-    const sprite = scene.add.image(player.x, player.y, `p${player.character}_front_idle`)
+    const sourceKey = `p${player.character}_front_idle`;
+    const sprite = scene.add.image(player.x, player.y, getBroTexture(scene, sourceKey, player.character))
       .setOrigin(0.5, 1)
-      .setTint(player.tint)
       .setDepth(5);
 
     sprite.setScale(PLAYER_HEIGHT / sprite.height);

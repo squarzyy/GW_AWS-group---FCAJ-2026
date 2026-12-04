@@ -120,7 +120,24 @@ export class PhysicsManager {
 
   buildBasketSensor() {
     const { basket } = this.level;
-    const sensor = BASKET_CONFIG.sensor;
+    const { rim, sensor, backboard } = BASKET_CONFIG;
+
+    const rimX = basket.x + rim.offsetX;
+    const rimY = basket.y + rim.offsetY;
+
+    const rimOptions = { isStatic: true, restitution: rim.restitution, friction: rim.friction, frictionStatic: 0 };
+
+    this.leftRim = Bodies.circle(rimX - rim.width / 2, rimY, rim.radius, { ...rimOptions, label: "basket-rim-left" });
+
+    this.rightRim = Bodies.circle(rimX + rim.width / 2, rimY, rim.radius, { ...rimOptions, label: "basket-rim-right" });
+
+    this.backboard = Bodies.rectangle(
+      basket.x + backboard.offsetX,
+      basket.y + backboard.offsetY,
+      backboard.width,
+      backboard.height,
+      { isStatic: true, restitution: backboard.restitution, friction: backboard.friction, frictionStatic: 0, label: "basket-backboard" }
+    );
 
     this.basketSensor = Bodies.rectangle(
       basket.x + sensor.offsetX,
@@ -130,7 +147,7 @@ export class PhysicsManager {
       { isStatic: true, isSensor: true, label: "basket-sensor" }
     );
 
-    Composite.add(this.world, this.basketSensor);
+    Composite.add(this.world, [this.leftRim, this.rightRim, this.backboard, this.basketSensor]);
   }
 
   /* ======================================
@@ -309,7 +326,13 @@ export class PhysicsManager {
       /* Basket sensor — any contact scores, including bank shots. */
 
       if (otherBody === this.basketSensor) {
-        this.pendingBasket = true;
+        const body = this.ball;
+        const sensor = this.basketSensor;
+
+        if (body.velocity.y > 0 && body.positionPrev.y < sensor.position.y) {
+          this.pendingBasket = true;
+        }
+
         continue;
       }
 
@@ -383,7 +406,7 @@ export class PhysicsManager {
       return otherBody?.isStatic && !otherBody.isSensor && otherBody !== this.ground && otherBody.label !== "boundary" && !String(otherBody.label).startsWith("player-");
     });
 
-    if (this.stuckAnnounced || (restingOnObject && this.ball.speed <= STUCK_SPEED)) {
+    if (restingOnObject && this.ball.speed <= STUCK_SPEED) {
       this.stuckElapsed += FIXED_DELTA;
 
       if (!this.stuckAnnounced) {
@@ -396,7 +419,11 @@ export class PhysicsManager {
         this.stopBall();
         return results;
       }
-    } else if (!this.stuckAnnounced && this.ball.speed > STUCK_SPEED) {
+    } else {
+      if (this.stuckAnnounced) {
+        results.push({ type: "BALL_UNSTUCK" });
+      }
+
       this.stuckSurface = false;
       this.stuckElapsed = 0;
       this.stuckAnnounced = false;

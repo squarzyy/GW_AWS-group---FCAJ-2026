@@ -16,9 +16,9 @@ export function calculateLiveScore({ successfulPasses = 0, starsCollected = 0 } 
   return passScore + starScore;
 }
 
-/* Round Score */
+/* Level Score */
 
-export function calculateRoundScore({
+export function calculateLevelScore({
   victory = false,
   difficulty = "easy",
   successfulPasses = 0,
@@ -49,28 +49,28 @@ export function calculateRoundScore({
 
 /* Match Score */
 
-export function calculateMatchScore(roundResults = []) {
-  const completedMaps = roundResults.filter(round => round.victory).length;
+export function calculateMatchScore(levelResults = []) {
+  const completedMaps = levelResults.filter(level => level.victory).length;
 
-  const totalScore = roundResults.reduce(
-    (sum, round) => sum + (round.score?.totalScore ?? 0),
+  const totalScore = levelResults.reduce(
+    (sum, level) => sum + (level.score?.totalScore ?? 0),
     0
   );
 
-  const totalStars = roundResults.reduce(
-    (sum, round) => sum + (round.starsCollected ?? 0),
+  const totalStars = levelResults.reduce(
+    (sum, level) => sum + (level.starsCollected ?? 0),
     0
   );
 
-  const totalPasses = roundResults.reduce(
-    (sum, round) => sum + (round.successfulPasses ?? 0),
+  const totalPasses = levelResults.reduce(
+    (sum, level) => sum + (level.successfulPasses ?? 0),
     0
   );
 
   return {
     totalScore,
     completedMaps,
-    totalRounds: roundResults.length,
+    totalLevels: levelResults.length,
     totalStars,
     totalPasses
   };

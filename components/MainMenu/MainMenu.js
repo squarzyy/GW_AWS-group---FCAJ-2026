@@ -11,8 +11,8 @@ export function MainMenu(user = null) {
       <nav class="account-nav" aria-label="Account">
         ${user ? `
           <button class="account-button" data-action="open-account">
-            ${user.avatar ? `<img class="account-avatar" src="${user.avatar}" alt="">` : `<span class="account-avatar account-avatar-initial" aria-hidden="true">${user.username.slice(0, 1).toUpperCase()}</span>`}
-            ${user.username}
+            ${user.avatar ? `<img class="account-avatar" src="${user.avatar}" alt="">` : `<span class="account-avatar account-avatar-initial" aria-hidden="true">${(user.displayName || user.username).slice(0, 1).toUpperCase()}</span>`}
+            ${user.displayName || user.username}
           </button>
           <button class="account-button" data-action="logout">Log out</button>
         ` : `

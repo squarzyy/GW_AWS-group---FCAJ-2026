@@ -66,7 +66,7 @@ function PersonalRank(player) {
 
         <div class="lb-profile-info">
           <span class="lb-eyebrow">YOUR CURRENT RANK</span>
-          <h2>${escapeHTML(player.username)}</h2>
+          <h2>${escapeHTML(player.displayName || player.username)}</h2>
 
           <div class="lb-profile-points">
             ${formatNumber(player.rankPoints)} <small>RP</small>
@@ -145,7 +145,7 @@ function SinglePlayerRows(rows) {
 
               <td>
                 <div class="lb-player-name">
-                  ${escapeHTML(row.username)}
+                  ${escapeHTML(row.displayName || row.username)}
                 </div>
               </td>
 
@@ -204,7 +204,7 @@ function MultiplayerRows(rows, userId) {
 
                 <td>
                   <div class="lb-player-name">
-                    ${escapeHTML(row.username)}
+                    ${escapeHTML(row.displayName || row.username)}
                     ${isMe ? '<span class="lb-you">YOU</span>' : ""}
                   </div>
                 </td>

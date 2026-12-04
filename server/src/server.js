@@ -84,7 +84,7 @@ let db = await loadDb();
 const persist = () => writeFile(DATA_FILE, JSON.stringify(db, null, 2));
 const makeId = () => randomUUID();
 
-const publicUser = user => ({ id: user.id, username: user.username, birthDate: user.birthDate, avatar: user.avatar });
+const publicUser = user => ({ id: user.id, username: user.username, displayName: user.displayName, birthDate: user.birthDate, avatar: user.avatar });
 
 const tokenFor = user => jwt.sign({ sub: user.id, username: user.username }, SECRET, { expiresIn: "2h" });
 
@@ -177,6 +177,9 @@ function validAvatar(value) {
   return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
 }
 
+const validUsername = value => /^[A-Za-z0-9]{3,20}$/.test(value);
+const validDisplayName = value => /^[A-Za-z]{1,10}$/.test(value);
+
 /* ========================================
    AUTH — REGISTER
 ======================================== */
@@ -185,9 +188,14 @@ app.post("/api/auth/register", asyncRoute(async (req, res) => {
   const { password, confirmPassword, birthDate, avatar = "" } = req.body;
 
   const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
+  const displayName = typeof req.body.displayName === "string" ? req.body.displayName.trim() : "";
 
-  if (!/^[A-Za-z]{3,10}$/.test(username)) {
-    return res.status(400).json({ error: "Player name must be 3–10 English letters only (no numbers, accents or symbols)." });
+  if (!validUsername(username)) {
+    return res.status(400).json({ error: "Username must be 3–20 English letters or numbers only (no spaces, accents or symbols)." });
+  }
+
+  if (!validDisplayName(displayName)) {
+    return res.status(400).json({ error: "Display name must use 1–10 English letters only (no numbers, spaces, accents or symbols)." });
   }
 
   if (typeof password !== "string" || password.length < 6 || Buffer.byteLength(password) > 72 || !password.trim()) {
@@ -210,6 +218,7 @@ app.post("/api/auth/register", asyncRoute(async (req, res) => {
     id: makeId(),
     username,
     usernameKey: username.toLowerCase(),
+    displayName,
     passwordHash: await bcrypt.hash(password, 12),
     birthDate,
     avatar,
@@ -260,10 +269,15 @@ app.get("/api/auth/me", requireAuth, asyncRoute(async (req, res) => {
 
 app.patch("/api/auth/me", requireAuth, asyncRoute(async (req, res) => {
   const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
+  const displayName = typeof req.body.displayName === "string" ? req.body.displayName.trim() : undefined;
   const { birthDate, avatar } = req.body;
 
-  if (!/^[A-Za-z]{3,10}$/.test(username)) {
-    return res.status(400).json({ error: "Player name must be 3–10 English letters only (no numbers, accents or symbols)." });
+  if (!validUsername(username)) {
+    return res.status(400).json({ error: "Username must be 3–20 English letters or numbers only (no spaces, accents or symbols)." });
+  }
+
+  if (displayName !== undefined && !validDisplayName(displayName)) {
+    return res.status(400).json({ error: "Display name must use 1–10 English letters only (no numbers, spaces, accents or symbols)." });
   }
 
   if (typeof birthDate !== "string" || !validBirthDate(birthDate)) {
@@ -277,12 +291,30 @@ app.patch("/api/auth/me", requireAuth, asyncRoute(async (req, res) => {
   try {
     const result = await users.findOneAndUpdate(
       { id: req.auth.sub },
-      { $set: { username, usernameKey: username.toLowerCase(), birthDate, avatar } },
+      { $set: { username, usernameKey: username.toLowerCase(), ...(displayName === undefined ? {} : { displayName }), birthDate, avatar } },
       { returnDocument: "after" }
     );
 
     if (!result) {
       return res.status(401).json({ error: "AUTH_REQUIRED" });
+    }
+
+    // Keep an active room in sync as well, so saving a display name can take
+    // effect in the current match without requiring a logout/rejoin.
+    if (displayName !== undefined) {
+      for (const socket of io.sockets.sockets.values()) {
+        if (socket.user?.id === req.auth.sub) socket.user.displayName = result.displayName;
+      }
+
+      for (const room of rooms.values()) {
+        const member = room.players.get(req.auth.sub);
+
+        if (!member) continue;
+
+        member.displayName = result.displayName;
+        await roomManager.saveRoom(room);
+        emitRoom(room);
+      }
     }
 
     res.json({ user: publicUser(result) });
@@ -359,13 +391,14 @@ app.post("/api/single-player/runs", requireAuth, asyncRoute(async (req, res) => 
 ======================================== */
 
 app.get("/api/leaderboard/single", requireAuth, asyncRoute(async (_req, res) => {
-  const accounts = await users.find({}, { projection: { id: 1, username: 1 } }).toArray();
+  const accounts = await users.find({}, { projection: { id: 1, username: 1, displayName: 1 } }).toArray();
 
   const rows = accounts.map(user => {
     const progress = db.progress.filter(item => item.userId === user.id);
 
     return {
       username: user.username,
+      displayName: user.displayName,
       totalScore: progress.reduce((sum, item) => sum + item.bestScore, 0),
       levelsCompleted: progress.filter(item => item.completed).length
     };
@@ -501,8 +534,8 @@ function findRejoinableMatch(userId) {
       status: room.status,
       phase: room.match.phase,
       hostId: room.hostId,
-      currentRound: room.match.currentRound,
-      totalRounds: room.match.totalRounds,
+      currentLevel: room.match.currentLevel,
+      totalLevels: room.match.totalLevels,
       currentLevelId: room.match.currentLevelId,
       levelName: room.match.levelName,
       totalScore: room.match.totalScore ?? 0,
@@ -520,6 +553,7 @@ function findRejoinableMatch(userId) {
       players: [...room.players.values()].map(member => ({
         id: member.id,
         username: member.username,
+        displayName: member.displayName,
         slot: member.slot,
         connected: member.connected,
         abandoned: Boolean(member.abandoned)
@@ -560,6 +594,67 @@ function emitActiveMatch(socket) {
     available: Boolean(match),
     match
   });
+}
+
+/* ========================================
+   REPLACE PREVIOUS ROOM
+======================================== */
+
+// Starting or joining another room is an explicit decision to give up any
+// reconnectable match. This also removes a lobby left behind by a refresh.
+async function replacePreviousRoom(socket) {
+  const previousRoom = roomManager.findPlayerRoom(socket.user.id);
+
+  if (!previousRoom) return;
+
+  const player = previousRoom.players.get(socket.user.id);
+
+  if (!player) return;
+
+  if (["playing", "paused"].includes(previousRoom.status)) {
+    if (player.connected) {
+      if (player.socketId !== socket.id) {
+        throw new Error("Your account is already connected to another room.");
+      }
+
+      await socket.leave(previousRoom.code);
+      await reconnectManager.disconnectPlayer(socket, previousRoom.code);
+    }
+
+    await reconnectManager.forfeitMatch(socket, previousRoom.code);
+    return;
+  }
+
+  if (previousRoom.status !== "lobby") return;
+
+  if (!player.connected) {
+    const rejoinedRoom = await roomManager.reconnectLobby(socket, previousRoom.code);
+
+    if (!rejoinedRoom) {
+      throw new Error("Unable to leave your previous room.");
+    }
+  } else if (player.socketId !== socket.id) {
+    throw new Error("Your account is already connected to another room.");
+  }
+
+  const previousHostId = previousRoom.hostId;
+  const updatedRoom = await roomManager.leaveRoom(socket, previousRoom.code);
+
+  if (!updatedRoom || updatedRoom.status === "closed") return;
+
+  emitRoom(updatedRoom);
+
+  if (previousHostId !== updatedRoom.hostId) {
+    const nextHost = updatedRoom.players.get(updatedRoom.hostId);
+
+    io.to(updatedRoom.code).emit("host:transferred", {
+      code: updatedRoom.code,
+      previousHostId,
+      hostId: updatedRoom.hostId,
+      username: nextHost?.username || "A teammate",
+      displayName: nextHost?.displayName
+    });
+  }
 }
 
 /* ========================================
@@ -620,23 +715,11 @@ io.on("connection", socket => {
   ====================================== */
 
   handleEvent("room:create", async () => {
-    const existingRoom = roomManager.findPlayerRoom(socket.user.id);
-
-    if (existingRoom) {
-      const activeMatch = findRejoinableMatch(socket.user.id);
-
-      if (activeMatch) {
-        emitActiveMatch(socket);
-
-        throw new Error("You have an ongoing match. Please rejoin your previous room.");
-      }
-
-      throw new Error("You are already in a room.");
-    }
+    await replacePreviousRoom(socket);
 
     let savedRoom;
 
-    const player = { id: socket.user.id, username: socket.user.username, slot: 1, ready: false, connected: true, controlledSlots: [1] };
+    const player = { id: socket.user.id, username: socket.user.username, displayName: socket.user.displayName, bro: 1, slot: 1, ready: false, connected: true, controlledSlots: [1] };
 
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = await generateRoomCode();
@@ -644,7 +727,7 @@ io.on("connection", socket => {
       try {
         savedRoom = await roomRepository.create({
           code,
-          name: `${socket.user.username}'s Room`,
+          name: `${socket.user.displayName || socket.user.username}'s Room`,
           hostId: socket.user.id,
           players: [player]
         });
@@ -686,12 +769,31 @@ io.on("connection", socket => {
   handleEvent("room:join", async ({ code }) => {
     code = normalizeCode(code);
 
-    const activeMatch = findRejoinableMatch(socket.user.id);
+    const rejoinableMatch = findRejoinableMatch(socket.user.id);
 
-    if (activeMatch) {
+    // A player who enters the code of the match they just left during the
+    // reconnect countdown should return to that match, not be treated as
+    // trying to enter a waiting lobby.
+    if (rejoinableMatch?.code === code) {
+      await reconnectManager.reconnectPlayer(socket, code);
       emitActiveMatch(socket);
+      return;
+    }
 
-      throw new Error("You have an ongoing match. Please rejoin your previous room.");
+    const targetRoom = rooms.get(code);
+
+    if (!targetRoom || targetRoom.status !== "lobby") {
+      throw new Error("Room not found or match already started.");
+    }
+
+    if (!targetRoom.players.has(socket.user.id) && targetRoom.players.size >= 3) {
+      throw new Error("This room is full.");
+    }
+
+    const previousRoom = roomManager.findPlayerRoom(socket.user.id);
+
+    if (previousRoom?.code !== code) {
+      await replacePreviousRoom(socket);
     }
 
     const room = await roomManager.joinRoom(socket, code);
@@ -709,6 +811,14 @@ io.on("connection", socket => {
     code = normalizeCode(code);
 
     const room = await roomManager.setReady(socket, code, ready);
+
+    emitRoom(room);
+  });
+
+  handleEvent("player:select-bro", async ({ code, bro }) => {
+    code = normalizeCode(code);
+
+    const room = await roomManager.selectBro(socket, code, Number(bro));
 
     emitRoom(room);
   });
@@ -795,7 +905,8 @@ io.on("connection", socket => {
           code,
           previousHostId,
           hostId: room.hostId,
-          username: nextHost?.username || "A teammate"
+          username: nextHost?.username || "A teammate",
+          displayName: nextHost?.displayName
         });
       }
     }
@@ -825,7 +936,8 @@ io.on("connection", socket => {
       code,
       previousHostId: result.previousHostId,
       hostId: result.hostId,
-      username: result.username
+      username: result.username,
+      displayName: result.displayName
     });
   });
 

@@ -1,4 +1,4 @@
-import { getHoldingPosition } from "./level-builder.js";
+import { getBroFilter, getBroTexture, getHoldingPosition } from "./level-builder.js";
 
 const FRONT_THRESHOLD = 20;
 const THROW_DURATION = 250;
@@ -40,7 +40,8 @@ export class CharacterSystem {
 
     setState(player, state, direction = player.direction) {
         const action = state === "idle" ? "idle" : "throwing";
-        const key = `p${player.characterId}_${direction}_${action}`;
+        const sourceKey = `p${player.characterId}_${direction}_${action}`;
+        const key = getBroTexture(this.scene, sourceKey, player.characterId);
 
         if (player.texture.key !== key && this.scene.textures.exists(key)) {
             player.setTexture(key);
@@ -51,18 +52,12 @@ export class CharacterSystem {
         player.characterState = state;
     }
 
-    /* Character Color */
-
-    getPlayerTint(player) {
-        return this.scene.level.players[player.playerIndex].tint ?? 0xffffff;
-    }
-
     /* Holding Texture Color */
 
-    getColoredHoldingTexture(direction, tint) {
+    getColoredHoldingTexture(direction, characterId) {
         const scene = this.scene;
         const sourceKey = `ball_${direction}_holding`;
-        const textureKey = `${sourceKey}_${tint.toString(16)}`;
+        const textureKey = `${sourceKey}_bro-${characterId}`;
 
         if (scene.textures.exists(textureKey)) {
             return textureKey;
@@ -71,22 +66,24 @@ export class CharacterSystem {
         const source = scene.textures.get(sourceKey).getSourceImage();
 
         const canvas = document.createElement("canvas");
-        canvas.width = source.width;
-        canvas.height = source.height;
+        const coloredCanvas = document.createElement("canvas");
+        canvas.width = coloredCanvas.width = source.width;
+        canvas.height = coloredCanvas.height = source.height;
 
         const context = canvas.getContext("2d");
+        const coloredContext = coloredCanvas.getContext("2d");
 
-        if (!context) return sourceKey;
+        if (!context || !coloredContext) return sourceKey;
 
         context.imageSmoothingEnabled = false;
         context.drawImage(source, 0, 0);
+        coloredContext.imageSmoothingEnabled = false;
+        coloredContext.filter = getBroFilter(characterId);
+        coloredContext.drawImage(source, 0, 0);
 
         const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        const coloredPixels = coloredContext.getImageData(0, 0, canvas.width, canvas.height).data;
         const pixels = imageData.data;
-
-        const tintR = (tint >> 16) & 255;
-        const tintG = (tint >> 8) & 255;
-        const tintB = tint & 255;
 
         for (let i = 0; i < pixels.length; i += 4) {
             const r = pixels[i];
@@ -104,11 +101,11 @@ export class CharacterSystem {
 
             if (!isHand) continue;
 
-            const brightness = (r + g + b) / (3 * 255);
-
-            pixels[i] = Math.round(tintR * brightness);
-            pixels[i + 1] = Math.round(tintG * brightness);
-            pixels[i + 2] = Math.round(tintB * brightness);
+            // Use the exact same CSS filter result as the character texture,
+            // rather than Phaser's RGB multiply tint.
+            pixels[i] = coloredPixels[i];
+            pixels[i + 1] = coloredPixels[i + 1];
+            pixels[i + 2] = coloredPixels[i + 2];
         }
 
         context.putImageData(imageData, 0, 0);
@@ -123,13 +120,10 @@ export class CharacterSystem {
     showHolding(player) {
         const scene = this.scene;
         const direction = this.getDirection(player);
-        const tint = this.getPlayerTint(player);
-
-
         this.setState(player, "holding", direction);
 
         const position = getHoldingPosition(player);
-        const key = this.getColoredHoldingTexture(direction, tint);
+        const key = this.getColoredHoldingTexture(direction, player.characterId);
 
         if (scene.ball.x !== position.x || scene.ball.y !== position.y) {
             scene.ball.setPosition(position.x, position.y);
@@ -166,7 +160,7 @@ export class CharacterSystem {
             this.throwingHands.set(player, hand);
         }
 
-        hand.setTexture(key);
+        hand.setTexture(getBroTexture(scene, key, player.characterId));
         hand.setScale(HAND_SIZE / Math.max(hand.width, hand.height));
 
         hand
@@ -174,7 +168,7 @@ export class CharacterSystem {
                 player.x + player.baseWidth * offset.x,
                 player.y - player.characterHeight * offset.y
             )
-            .setTint(this.getPlayerTint(player))
+            .clearTint()
             .setVisible(true);
     }
 

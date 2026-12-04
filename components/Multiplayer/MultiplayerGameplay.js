@@ -5,33 +5,40 @@ const characterPath = "/assets/pass_me_bro/textures/character/";
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
-function tintToHex(tint = 0xffffff) {
-  return `#${Number(tint).toString(16).padStart(6, "0")}`;
-}
-
 function SquadMember(player, state, userId, level) {
   const isMe = player.id === userId;
   const isHost = player.id === state.hostId;
   const isConnected = player.connected !== false;
-  const isActive = state.match?.ball?.holderId === player.id;
-  const slot = Number(player.slot);
+  const playerName = isMe ? "YOU" : (player.displayName || player.username);
+  // While the match is paused for an AFK teammate, the reconnect countdown is
+  // the active state. Do not also mark the ball holder in orange. Once that
+  // player reconnects or is removed from the match, this becomes false and
+  // the holder indicator automatically returns.
+  const hasAfkTeammate = (state.players || []).some(teammate =>
+    !teammate.abandoned && (teammate.connected === false || state.match?.reconnect?.waiting?.some(waiting => waiting.userId === teammate.id))
+  );
+  const isActive = state.match?.ball?.holderId === player.id && !hasAfkTeammate;
+  const controlledSlots = [...(player.controlledSlots ?? [player.slot])];
+  const broPositions = state.match?.broPositions;
+  const controlledBros = [...new Set(controlledSlots
+    .map(slot => Number(broPositions?.[slot - 1]) || Number(player.bro ?? player.slot)))]
+    .sort((a, b) => a - b);
+  const broLabel = controlledBros.map(bro => `BRO ${bro}`).join(" + ");
   const reconnecting = state.match?.reconnect?.waiting?.find(waiting => waiting.userId === player.id);
-  const controlledSlots = [...(player.controlledSlots || [slot])].sort((a, b) => a - b);
 
   return `
     <article class="mg-player ${isMe ? "mg-player-me" : ""} ${isHost ? "mg-player-host" : ""} ${isActive ? "mg-player-active" : ""} ${!isConnected ? "mg-player-disconnected" : ""}">
 
-      <div class="mg-player-avatars" aria-label="Bros controlled by ${escapeHTML(player.username)}">
-        ${!isConnected ? '<span class="mg-disconnected-icon" aria-label="Disconnected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.2 15.7a5.7 5.7 0 0 1 7.6 0M11 19a1.5 1.5 0 0 1 2 0"/><path d="M3 3l18 18"/></svg></span>' : controlledSlots.map(bro => {
-          const tint = tintToHex(level?.players?.[bro - 1]?.tint);
-          return `<span class="mg-bro-portrait"><img src="${characterPath}character_${bro}_front_idle.png" data-tint="${tint}" alt="Bro ${bro}" draggable="false"></span>`;
-        }).join("")}
+      <div class="mg-player-avatars" aria-label="Bros controlled by ${escapeHTML(playerName)}">
+        ${!isConnected ? '<span class="mg-disconnected-icon" aria-label="Disconnected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.2 15.7a5.7 5.7 0 0 1 7.6 0M11 19a1.5 1.5 0 0 1 2 0"/><path d="M3 3l18 18"/></svg></span>' : controlledBros.map(bro => (
+          `<span class="mg-bro-portrait mg-bro-${bro}"><img src="${characterPath}character_${bro}_front_idle.png" alt="Bro ${bro}" draggable="false"></span>`
+        )).join("")}
       </div>
 
       <div class="mg-player-info">
         <div class="mg-player-name">
-          <span class="mg-player-slot">BRO ${slot}</span>
-          <strong>${isMe ? "YOU" : escapeHTML(player.username)}</strong>
+          <span class="mg-player-slot">${broLabel}</span>
+          <strong>${escapeHTML(playerName)}</strong>
         </div>
 
         <div class="mg-player-connection">
@@ -77,7 +84,7 @@ function TurnIndicator(state, userId) {
   return `
     <div class="mg-turn ${isMyTurn ? "mg-turn-active" : "mg-turn-waiting"}">
       <span class="mg-turn-dot"></span>
-      ${isMyTurn ? "YOUR TURN — AIM AND THROW" : `WAITING FOR ${escapeHTML(activePlayer?.username || "TEAMMATE").toUpperCase()}`}
+      ${isMyTurn ? "YOUR TURN — AIM AND THROW" : `WAITING FOR ${escapeHTML(activePlayer?.displayName || activePlayer?.username || "TEAMMATE").toUpperCase()}`}
     </div>
   `;
 }
@@ -87,7 +94,9 @@ export function MultiplayerGameplay(state, userId, levelId = 1) {
   const levelNumber = String(levelId).padStart(2, "0");
   const levelName = level?.name.toUpperCase() || "UNKNOWN LEVEL";
   const attempts = state.match?.attempts ?? getLevelAttempts(level);
-  const players = [...(state.players || [])].sort((a, b) => a.slot - b.slot);
+  const players = (state.players || [])
+    .filter(player => !player.abandoned)
+    .sort((a, b) => (a.bro ?? a.slot) - (b.bro ?? b.slot));
 
   return `
     <main class="mg-page" data-mode="multiplayer" data-current-level="${levelId}">
@@ -202,9 +211,6 @@ export function MultiplayerGameplay(state, userId, levelId = 1) {
         <span>THREE BROS. ONE BALL. ONE GOAL.</span>
 
         <span id="mg-network-status" class="mg-network-status">
-          <span class="mg-connection-dot"></span>
-          CONNECTED
-        </span>
       </footer>
 
     </main>
@@ -218,7 +224,9 @@ export function updateMultiplayerHud(state, userId) {
   const turnIndicator = document.getElementById("mg-turn-indicator");
   const attempts = document.getElementById("attempts");
 
-  const players = [...(state.players || [])].sort((a, b) => a.slot - b.slot);
+  const players = (state.players || [])
+    .filter(player => !player.abandoned)
+    .sort((a, b) => (a.bro ?? a.slot) - (b.bro ?? b.slot));
 
   if (squad) {
     const level = getLevel(state.match?.currentLevelId);

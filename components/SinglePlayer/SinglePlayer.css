@@ -278,7 +278,7 @@
   width: 58%;
   height: 92%;
   transform: rotate(-7deg);
-  filter: sepia(1) saturate(4) hue-rotate(165deg) brightness(1.1) drop-shadow(12px 12px 0 #07102066);
+  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(.9) drop-shadow(12px 12px 0 #07102066);
 }
 
 .sport-character-ranked {
@@ -287,7 +287,8 @@
   width: 60%;
   height: 94%;
   transform: rotate(-5deg);
-  filter: sepia(1) saturate(5) hue-rotate(265deg) brightness(1.2) drop-shadow(12px 12px 0 #16091966);
+  /* Bro 3 uses the same pink-purple treatment as the Home roster. */
+  filter: sepia(1) saturate(3.5) hue-rotate(220deg) brightness(.9) drop-shadow(12px 12px 0 #16091966);
 }
 
 .sport-card:hover .sport-character {

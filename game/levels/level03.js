@@ -16,6 +16,12 @@ export const level03 = {
 
   basket: { x: 1150, y: 210 },
 
+  stars: [
+    { id: 1, x: 325, y: 320 },
+    { id: 2, x: 705, y: 220 },
+    { id: 3, x: 1025, y: 135 }
+  ],
+
   platforms: [
     { x: 510, y: 520, width: 220, height: 120, texture: "brick" },
     { x: 705, y: 490, width: 170, height: 180, texture: "brick" },

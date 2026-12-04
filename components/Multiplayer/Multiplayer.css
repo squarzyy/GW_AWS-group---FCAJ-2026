@@ -208,7 +208,7 @@
   width: 48%;
   height: 100%;
   z-index: 3;
-  filter: sepia(1) saturate(5) hue-rotate(165deg) brightness(1.1) drop-shadow(8px 12px 0 #0006);
+  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(.9) drop-shadow(8px 12px 0 #0006);
 }
 
 .mp-captain-ball {
@@ -251,7 +251,7 @@
   height: 90%;
   z-index: 2;
   transform: rotate(-9deg);
-  filter: sepia(1) saturate(5) hue-rotate(165deg) brightness(1.1) drop-shadow(8px 10px 0 #0005);
+  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(.9) drop-shadow(0 12px 8px #0007);
 }
 
 /* JOIN ROOM — CHARACTER 2 GOLD */
@@ -262,7 +262,7 @@
   width: 48%;
   height: 82%;
   z-index: 3;
-  filter: sepia(1) saturate(5) hue-rotate(345deg) brightness(1.1) drop-shadow(8px 10px 0 #0006);
+  filter: sepia(1) saturate(3.5) hue-rotate(345deg) brightness(.9) drop-shadow(0 12px 8px #0007);
 }
 
 /* JOIN ROOM — CHARACTER 3 PINK */
@@ -274,7 +274,7 @@
   height: 90%;
   z-index: 2;
   transform: rotate(9deg);
-  filter: sepia(1) saturate(5) hue-rotate(220deg) brightness(1.1) drop-shadow(-8px 10px 0 #0005);
+  filter: sepia(1) saturate(3.5) hue-rotate(220deg) brightness(.9) drop-shadow(0 12px 8px #0007);
 }
 
 /* JOIN ROOM BALL */

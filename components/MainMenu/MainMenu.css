@@ -179,9 +179,9 @@
 .player-one img {
   filter:
     sepia(1)
-    saturate(5)
+    saturate(3.5)
     hue-rotate(165deg)
-    brightness(1.1)
+    brightness(.9)
     drop-shadow(0 12px 8px #0007);
 }
 
@@ -198,9 +198,9 @@
 .player-two img {
   filter:
     sepia(1)
-    saturate(5)
+    saturate(3.5)
     hue-rotate(345deg)
-    brightness(1.1)
+    brightness(.9)
     drop-shadow(0 12px 8px #0007);
 }
 
@@ -218,9 +218,9 @@
 .player-three img {
   filter:
     sepia(1)
-    saturate(5)
+    saturate(3.5)
     hue-rotate(220deg)
-    brightness(1.1)
+    brightness(.9)
     drop-shadow(0 12px 8px #0007);
 }
 

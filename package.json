@@ -6,6 +6,7 @@
     "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
     "build": "vite build",
     "server": "node server/src/server.js",
+    "prestart": "atlas accessLists create \"$(curl -4fsS https://api.ipify.org)\" --projectId 6b067727b2cc857567ac1cfc --comment \"Pass Me Bro Development\"",
     "start": "concurrently --kill-others --names BACKEND,FRONTEND \"npm run server\" \"npm run dev\""
   },
   "dependencies": {

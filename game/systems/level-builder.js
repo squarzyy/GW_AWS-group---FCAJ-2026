@@ -1,6 +1,7 @@
 const ASSET_PATH = "/assets/pass_me_bro/textures/";
 const CHARACTER_PATH = `${ASSET_PATH}character/`;
 const PROP_PATH = `${ASSET_PATH}prop/`;
+import { preloadGameSounds } from "./game-sound.js";
 
 const PLAYER_HEIGHT = 110;
 const BASKET_HEIGHT = 340;
@@ -10,15 +11,15 @@ const GROUND_TINT = 0xa85f38;
 const GROUND_BRICK_WIDTH = 256;
 
 const BRO_FILTERS = {
-  // Phaser bakes these into a canvas texture.  Its output reads lighter than
-  // the CSS-filtered Squad portraits, so retain the same hue while restoring
-  // their saturation and contrast here.
   1: "sepia(1) saturate(4.5) hue-rotate(165deg) brightness(.88) contrast(1.08)",
   2: "sepia(1) saturate(4.5) hue-rotate(345deg) brightness(.88) contrast(1.08)",
-  3: "sepia(1) saturate(4.5) hue-rotate(220deg) brightness(.88) contrast(1.08)"
+  3: "sepia(1) saturate(4.5) hue-rotate(220deg) brightness(.88) contrast(1.08)",
+  4: "sepia(1) saturate(4.5) hue-rotate(185deg) brightness(.88) contrast(1.08)",
+  5: "sepia(.9) saturate(3.1) hue-rotate(75deg) brightness(.80) contrast(1.06)",
+  6: "sepia(1) saturate(4.5) hue-rotate(275deg) brightness(.88) contrast(1.08)"
 };
 
-// Kept in sync with the Home screen's three character filters.
+// Kept in sync with the multiplayer lobby and squad portrait filters.
 export function getBroFilter(characterId) {
   return BRO_FILTERS[characterId] ?? "none";
 }
@@ -49,12 +50,12 @@ export function getBroTexture(scene, sourceKey, characterId) {
   return textureKey;
 }
 
-const textures = { ball: `${PROP_PATH}ball.png`, basket: `${PROP_PATH}basket_v2.png`, brick: `${PROP_PATH}brick.png`, crate: `${PROP_PATH}crate.png`, barrel: `${PROP_PATH}barrel.png` };
+const textures = { ball: `${PROP_PATH}ball.png`, basket: `${PROP_PATH}basket_v2.png`, brick: `${PROP_PATH}brick.png`, rebrick: `${PROP_PATH}rebrick.png`, crate: `${PROP_PATH}crate.png`, barrel: `${PROP_PATH}barrel.png` };
 
 const DIRECTIONS = ["front", "left", "right"];
 const ACTIONS = ["idle", "throwing"];
 
-for (let id = 1; id <= 3; id++) {
+for (let id = 1; id <= 6; id++) {
   for (const direction of DIRECTIONS) {
     for (const action of ACTIONS) {
       const key = `p${id}_${direction}_${action}`;
@@ -70,23 +71,23 @@ for (const direction of DIRECTIONS) {
 textures.hand_left_throwing = `${CHARACTER_PATH}left_throwing.png`;
 textures.hand_right_throwing = `${CHARACTER_PATH}right_throwing.png`;
 
-/* Assets */
 
 export function preloadLevel(scene, level) {
+  preloadGameSounds(scene);
+
   const backgroundKey = `background-${level.id}`;
 
   if (!scene.textures.exists(backgroundKey)) {
     scene.load.image(backgroundKey, level.background);
   }
 
-  Object.entries(textures).forEach(([key, url]) => {
+  Object.entries({ ...textures, ...level.textures }).forEach(([key, url]) => {
     if (!scene.textures.exists(key)) {
       scene.load.image(key, url);
     }
   });
 }
 
-/* Background */
 
 function buildBackground(scene, level) {
   return scene.add.image(0, 0, `background-${level.id}`)
@@ -95,16 +96,17 @@ function buildBackground(scene, level) {
     .setDepth(0);
 }
 
-/* Ground */
 
 function buildGround(scene, level) {
   const groundHeight = level.height - level.groundY;
+  const brickWidth = level.groundBrickWidth ?? GROUND_BRICK_WIDTH;
   const ground = scene.add.container(0, 0).setDepth(1);
-  for (let x = 0; x < level.width; x += GROUND_BRICK_WIDTH) {
-    const width = Math.min(GROUND_BRICK_WIDTH, level.width - x);
-    const brick = scene.add.image(x + width / 2, level.groundY + groundHeight / 2, "brick")
-      .setDisplaySize(width, groundHeight)
-      .setTint(GROUND_TINT);
+
+  for (let x = 0; x < level.width; x += brickWidth) {
+    const width = Math.min(brickWidth, level.width - x);
+    const brick = scene.add.image(x + width / 2, level.groundY + groundHeight / 2, "rebrick")
+      .setDisplaySize(width + (level.groundOverflow ?? 0), groundHeight)
+      .setTint(level.groundTint ?? GROUND_TINT);
 
     ground.add(brick);
   }
@@ -114,14 +116,13 @@ function buildGround(scene, level) {
   return { ground, body };
 }
 
-/* Platforms */
 
 function buildPlatforms(scene, level) {
   return level.platforms.map(platform => {
     // A platform is one large block, not a repeated wall of small bricks.
     const image = scene.add.image(platform.x, platform.y, platform.texture || "brick")
       .setDisplaySize(platform.width, platform.height)
-      .setTint(platform.tint ?? COURT_GROUND_TINT)
+      .setTint(platform.tint ?? level.stairTint ?? COURT_GROUND_TINT)
       .setDepth(2);
 
     const body = scene.matter.add.rectangle(platform.x, platform.y, platform.width, platform.height, { isStatic: true, friction: 0.8, label: "platform" });
@@ -130,12 +131,12 @@ function buildPlatforms(scene, level) {
   });
 }
 
-/* Obstacles */
 
 function buildObstacles(scene, level) {
   return level.obstacles.map(obstacle => {
     const image = scene.add.image(obstacle.x, obstacle.y, obstacle.type)
       .setDisplaySize(obstacle.width, obstacle.height)
+      .setTint(obstacle.tint ?? 0xffffff)
       .setDepth(3);
 
     const body = scene.matter.add.rectangle(obstacle.x, obstacle.y, obstacle.width, obstacle.height, { isStatic: true, friction: 0.6, restitution: 0.3, label: obstacle.type });
@@ -144,7 +145,6 @@ function buildObstacles(scene, level) {
   });
 }
 
-/* Players */
 
 function buildPlayers(scene, level) {
   return level.players.map((player, index) => {
@@ -171,7 +171,6 @@ function buildPlayers(scene, level) {
   });
 }
 
-/* Basket */
 
 function buildBasket(scene, level) {
   const basket = scene.add.image(level.basket.x, level.groundY, "basket")
@@ -183,7 +182,6 @@ function buildBasket(scene, level) {
   return basket;
 }
 
-/* Ball Position */
 
 export function getHoldingPosition(player) {
   const width = player.baseWidth || player.displayWidth;
@@ -195,7 +193,6 @@ export function getHoldingPosition(player) {
   return { x: player.x + width * offset, y: player.y - height * 0.45 };
 }
 
-/* Ball */
 
 function buildBall(scene, player) {
   const position = getHoldingPosition(player);
@@ -210,10 +207,12 @@ function buildBall(scene, player) {
   return ball;
 }
 
-/* Build Map */
 
 export function buildLevel(scene, level) {
   scene.matter.world.setBounds(0, 0, level.width, level.height);
+  Object.values(scene.matter.world.walls ?? {}).forEach(wall => {
+    wall.label = "boundary";
+  });
 
   const background = buildBackground(scene, level);
   const ground = buildGround(scene, level);

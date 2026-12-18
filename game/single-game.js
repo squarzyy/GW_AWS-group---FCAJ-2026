@@ -8,6 +8,7 @@ import { BallSystem } from "./systems/ball-system.js";
 import { BasketSystem } from "./systems/basket-system.js";
 import { MatchSystem } from "./systems/match-system.js";
 import { CharacterSystem } from "./systems/character-system.js";
+import { StarSystem } from "./systems/star-system.js";
 
 const DIFFICULTY_MULTIPLIERS = { easy: 1, medium: 1.5, hard: 2, insane: 2.5 };
 
@@ -15,7 +16,6 @@ let game;
 let mountedParent = null;
 let mountedLevelId = null;
 
-/* Game Scene */
 
 class PassMeBroScene extends Phaser.Scene {
   constructor(level) {
@@ -50,7 +50,6 @@ class PassMeBroScene extends Phaser.Scene {
     this.hoop = map.hoop;
     this.ball = map.ball;
 
-    /* Systems */
 
     this.aimingSystem = new AimingSystem(this);
     this.throwingSystem = new ThrowingSystem(this, this.aimingSystem);
@@ -59,11 +58,12 @@ class PassMeBroScene extends Phaser.Scene {
     this.basketSystem = new BasketSystem(this);
     this.matchSystem = new MatchSystem(this);
     this.characterSystem = new CharacterSystem(this);
+    this.starSystem = new StarSystem(this);
 
-    /* Cleanup */
 
     this.events.once("shutdown", () => {
       this.characterSystem?.destroy();
+      this.starSystem?.destroy();
       this.matchSystem?.destroy();
       this.basketSystem?.destroy();
       this.catchingSystem?.destroy();
@@ -72,6 +72,7 @@ class PassMeBroScene extends Phaser.Scene {
       this.ballSystem?.destroy();
 
       this.characterSystem = null;
+      this.starSystem = null;
       this.matchSystem = null;
       this.basketSystem = null;
       this.catchingSystem = null;
@@ -84,13 +85,10 @@ class PassMeBroScene extends Phaser.Scene {
     this.updateHud();
   }
 
-  /* Game Loop */
 
   update() {
     if (this.finished || this.scored || !this.ball) return;
 
-    // The basket sensor has priority over every other collision in the same
-    // Matter tick. A bank shot that reaches the hoop is always a score.
     this.basketSystem?.update();
 
     if (this.finished || this.scored) {
@@ -130,7 +128,6 @@ class PassMeBroScene extends Phaser.Scene {
     this.throwingSystem?.update();
   }
 
-  /* Score */
 
   calculateScore() {
     const multiplier = DIFFICULTY_MULTIPLIERS[this.level.difficulty.toLowerCase()] ?? 1;
@@ -143,7 +140,6 @@ class PassMeBroScene extends Phaser.Scene {
     return Math.round((completionScore + passScore + starScore + ballBonus) * multiplier);
   }
 
-  /* HUD */
 
   updateHud() {
     document.getElementById("attempts")?.replaceChildren(`ATTEMPTS: ${this.attempts}`);
@@ -167,7 +163,6 @@ class PassMeBroScene extends Phaser.Scene {
     this.tweens.add({ targets: text, y: y - 175, alpha: 0, duration: 850, ease: "Quad.easeOut", onComplete: () => text.destroy() });
   }
 
-  /* Result */
 
   finishGame(victory, reason = "", score = 0) {
     if (this.finished) return;
@@ -199,7 +194,6 @@ class PassMeBroScene extends Phaser.Scene {
   }
 }
 
-/* Mount Game */
 
 export function mountSingleGame(parent, levelId = 1) {
   destroySingleGame();
@@ -241,7 +235,6 @@ export function mountSingleGame(parent, levelId = 1) {
   game = new Phaser.Game(config);
 }
 
-/* Restart Game */
 
 export function restartSingleGame() {
   const overlay = document.getElementById("game-overlay");
@@ -251,9 +244,6 @@ export function restartSingleGame() {
     overlay.innerHTML = "";
   }
 
-  // Recreate the Phaser instance instead of restarting its existing scene.
-  // Matter collision listeners can otherwise survive a scene restart and
-  // leave the replayed offline game stuck.
   const parent = mountedParent;
   const levelId = mountedLevelId;
 
@@ -264,7 +254,6 @@ export function restartSingleGame() {
   requestAnimationFrame(() => mountSingleGame(parent, levelId));
 }
 
-/* Destroy Game */
 
 export function destroySingleGame() {
   if (game) {

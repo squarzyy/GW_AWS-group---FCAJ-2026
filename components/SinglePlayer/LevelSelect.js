@@ -1,7 +1,8 @@
 import "./LevelSelect.css";
-import { getLevel, getLevelAttempts } from "../../game/levels/index.js";
+import { getLevel } from "../../game/levels/index.js";
 
 const propPath = "/assets/pass_me_bro/textures/prop/";
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
 const levels = [
   { id: 1, name: "Level 01", difficulty: "Easy", rating: 1 },
@@ -30,7 +31,19 @@ function DifficultyRating(rating) {
   `).join("");
 }
 
+function AccountButton(user) {
+  const name = user?.displayName || user?.username || "GUEST";
+  const avatar = user?.avatar
+    ? `<img src="${escapeHTML(user.avatar)}" alt="${escapeHTML(name)} avatar">`
+    : `<span aria-hidden="true">${escapeHTML(name.slice(0, 1).toUpperCase())}</span>`;
+  const action = user ? 'data-action="open-account"' : 'data-page="auth"';
+
+  return `<button class="level-account" type="button" ${action} aria-label="Open account"><span class="level-account-avatar">${avatar}</span><span>${escapeHTML(name)}</span></button>`;
+}
+
 function LevelCard(level) {
+  const mapName = getLevel(level.id)?.name ?? level.name;
+
   return `
     <button type="button" class="court-card difficulty-${level.difficulty.toLowerCase()}" data-level="${level.id}">
 
@@ -59,7 +72,7 @@ function LevelCard(level) {
           <span class="difficulty-rating">${DifficultyRating(level.rating)}</span>
         </span>
 
-        <span class="court-attempts">${getLevelAttempts(getLevel(level.id))} BALLS AVAILABLE</span>
+        <span class="court-attempts">${escapeHTML(mapName)}</span>
 
         <span class="court-play">
           PLAY LEVEL
@@ -72,7 +85,7 @@ function LevelCard(level) {
   `;
 }
 
-export function LevelSelect(mode = "offline") {
+export function LevelSelect(mode = "offline", user = null) {
   const isRanked = mode === "ranked";
   const modeName = isRanked ? "RANKED" : "OFFLINE";
   const description = isRanked ? "Challenge yourself across 10 levels and compete for a place on the leaderboard." : "Choose your court and put your passing skills to the test.";
@@ -93,10 +106,7 @@ export function LevelSelect(mode = "offline") {
 
         <div class="level-brand">PASS ME BRO<span>!</span></div>
 
-        <div class="level-mode">
-          <span class="level-mode-dot"></span>
-          ${modeName} MODE
-        </div>
+        ${AccountButton(user)}
 
       </header>
 
@@ -133,7 +143,7 @@ export function LevelSelect(mode = "offline") {
 
       <footer class="level-footer">
         <span>© 2026 PASS ME BRO</span>
-        <span>V.0.1.0</span>
+        <span>AWS PROJECT</span>
       </footer>
 
     </main>

@@ -5,7 +5,6 @@ export class MultiplayerThrowingSystem extends ThrowingSystem {
     super(scene, aimingSystem);
   }
 
-  /* Charging */
 
   startCharge(pointer) {
     if (!this.scene.controlSystem?.canControl()) return;
@@ -19,7 +18,6 @@ export class MultiplayerThrowingSystem extends ThrowingSystem {
     super.startCharge(pointer);
   }
 
-  /* Release */
 
   releaseThrow(pointer) {
     if (!this.charging || pointer.button !== 0) return;
@@ -66,7 +64,6 @@ export class MultiplayerThrowingSystem extends ThrowingSystem {
     }
   }
 
-  /* Cancel */
 
   cancelCharge() {
     this.charging = false;
@@ -77,7 +74,6 @@ export class MultiplayerThrowingSystem extends ThrowingSystem {
     this.aimingSystem.unlock();
   }
 
-  /* Update */
 
   update() {
     if (!this.scene.controlSystem?.canControl()) {

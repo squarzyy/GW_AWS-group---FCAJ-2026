@@ -11,6 +11,14 @@ const STRAIGHT_THRESHOLD = 0.95;
 const MAX_CURVE_RATIO = 0.8;
 const CURVE_SEGMENTS = 180;
 
+function isAimGuideEnabled() {
+    try {
+        return JSON.parse(localStorage.getItem("pmb-options") || "{}").aimGuide !== false;
+    } catch {
+        return true;
+    }
+}
+
 export class AimingSystem {
     constructor(scene) {
         this.scene = scene;
@@ -25,6 +33,7 @@ export class AimingSystem {
         this.maxDistance = AIM_LENGTH;
         this.curve = 0;
         this.path = [];
+        this.aimStrength = 1;
 
         this.graphics = scene.add.graphics().setDepth(10);
 
@@ -33,7 +42,6 @@ export class AimingSystem {
             .setOrigin(0.5);
     }
 
-    /* Update */
 
     update(ball) {
         if (this.locked) return;
@@ -66,6 +74,7 @@ export class AimingSystem {
         this.maxDistance = Math.max(this.maxDistance, this.distance);
 
         const extension = this.distance / this.maxDistance;
+        this.aimStrength = extension;
 
         const compression = Math.max(
             0,
@@ -91,10 +100,11 @@ export class AimingSystem {
 
         this.buildPath(points);
         this.drawAim();
-        this.drawAngle(points);
+
+        if (isAimGuideEnabled()) this.drawAngle(points);
+        else this.hideText();
     }
 
-    /* Curve Control Points */
 
     getCurvePoints(origin) {
         const start = {
@@ -120,7 +130,6 @@ export class AimingSystem {
         return { start, control1, control2, end };
     }
 
-    /* Cubic Bezier */
 
     getBezierPoint(t, start, control1, control2, end) {
         const inverse = 1 - t;
@@ -138,7 +147,6 @@ export class AimingSystem {
         };
     }
 
-    /* Build Flight Path */
 
     buildPath({ start, control1, control2, end }) {
         this.path = [{ x: start.x, y: start.y, distance: 0 }];
@@ -168,10 +176,37 @@ export class AimingSystem {
         }
     }
 
-    /* Draw Aim */
 
     drawAim() {
         if (this.path.length < 2) return;
+
+        if (!isAimGuideEnabled()) {
+            const start = this.path[0];
+            const length = 34 + this.aimStrength * 42;
+            const end = {
+                x: start.x + this.direction.x * length,
+                y: start.y + this.direction.y * length
+            };
+            const color = this.aimStrength < .45 ? 0xfb7185 : this.aimStrength < .75 ? 0xffc43c : 0x4ade80;
+            const arrowSize = 9;
+            const perpendicular = { x: -this.direction.y, y: this.direction.x };
+
+            this.graphics.lineStyle(4, color, .95);
+            this.graphics.beginPath();
+            this.graphics.moveTo(start.x, start.y);
+            this.graphics.lineTo(end.x, end.y);
+            this.graphics.strokePath();
+            this.graphics.fillStyle(color, 1);
+            this.graphics.fillTriangle(
+                end.x, end.y,
+                end.x - this.direction.x * arrowSize + perpendicular.x * arrowSize * .65,
+                end.y - this.direction.y * arrowSize + perpendicular.y * arrowSize * .65,
+                end.x - this.direction.x * arrowSize - perpendicular.x * arrowSize * .65,
+                end.y - this.direction.y * arrowSize - perpendicular.y * arrowSize * .65
+            );
+
+            return;
+        }
 
         const total = this.path[this.path.length - 1].distance;
 
@@ -207,7 +242,6 @@ export class AimingSystem {
         this.graphics.fillCircle(end.x, end.y, DOT_SIZE);
     }
 
-    /* Angle */
 
     drawAngle({ start, control1, control2, end }) {
         const degrees = Math.round(
@@ -224,7 +258,6 @@ export class AimingSystem {
             .setVisible(true);
     }
 
-    /* Aim Lock */
 
     lock(ball = this.scene.ball) {
         if (!this.enabled || !ball?.body?.isStatic) return false;
@@ -252,7 +285,6 @@ export class AimingSystem {
         this.hideText();
     }
 
-    /* Flight Data */
 
     getPath() {
         return this.path.map(point => ({ ...point }));
@@ -273,7 +305,6 @@ export class AimingSystem {
         return this.locked;
     }
 
-    /* State */
 
     hideText() {
         this.angleText.setVisible(false);
@@ -284,7 +315,6 @@ export class AimingSystem {
         this.unlock();
     }
 
-    /* Cleanup */
 
     destroy() {
         if (this.graphics?.scene) this.graphics.destroy();

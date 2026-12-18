@@ -1,6 +1,7 @@
 import "./WaitingLobby.css";
 
 const characterPath = "/assets/pass_me_bro/textures/character/";
+const BRO_IDS = [1, 2, 3, 4, 5, 6];
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
@@ -11,7 +12,7 @@ function PlayerCard(player, cardIndex, state, userId) {
   const isConnected = player?.connected !== false;
   const canManage = state.hostId === userId && player && !isMe;
   const bro = player?.bro ?? player?.slot ?? cardIndex;
-  const availableBros = [1, 2, 3].filter(bro => !state.players.some(member => member.id !== player?.id && (member.bro ?? member.slot) === bro));
+  const availableBros = BRO_IDS.filter(bro => !state.players.some(member => member.id !== player?.id && (member.bro ?? member.slot) === bro));
   const canCycleBro = isMe && availableBros.length > 1;
 
   return `
@@ -88,13 +89,20 @@ export function WaitingLobby(state, userId) {
           <strong id="wl-room-code">${escapeHTML(state.code)}</strong>
         </div>
 
-        <button class="wl-copy-button" id="wl-copy-code" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="8" y="8" width="12" height="12" rx="2"/>
-            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
-          </svg>
-          COPY CODE
-        </button>
+        <div class="wl-room-actions">
+          <button class="wl-copy-button" id="wl-copy-code" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="8" y="8" width="12" height="12" rx="2"/>
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+            </svg>
+            COPY CODE
+          </button>
+
+          <button class="wl-invite-button" type="button" data-action="open-invite">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg>
+            INVITE FRIENDS
+          </button>
+        </div>
 
       </section>
 
@@ -147,11 +155,6 @@ export function WaitingLobby(state, userId) {
           LEAVE ROOM
         </button>
 
-      </div>
-
-      <div class="wl-bottom">
-        <span>ONE TO THREE BROS. ONE BALL. ONE GOAL.</span>
-        <span>ONLINE CO-OP / 1–3 PLAYERS</span>
       </div>
 
     </div>

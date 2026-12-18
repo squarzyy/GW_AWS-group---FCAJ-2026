@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
+    "dev": "node scripts/free-dev-port.js 5173 && vite --host 0.0.0.0 --port 5173 --strictPort",
     "build": "vite build",
-    "server": "node server/src/server.js",
-    "prestart": "atlas accessLists create \"$(curl -4fsS https://api.ipify.org)\" --projectId 6b067727b2cc857567ac1cfc --comment \"Pass Me Bro Development\"",
-    "start": "concurrently --kill-others --names BACKEND,FRONTEND \"npm run server\" \"npm run dev\""
+    "server": "node scripts/free-dev-port.js 3000 && node server/src/server.js",
+    "dev:stop": "node scripts/free-dev-port.js 3000 5173",
+    "prestart": "npm run dev:stop",
+    "start": "concurrently --kill-others --names BACKEND,FRONTEND \"npm run server\" \"npm run dev\"",
+    "atlas:allow-ip": "atlas accessLists create \"$(curl -4fsS https://api.ipify.org)\" --projectId 6b067727b2cc857567ac1cfc --comment \"Pass Me Bro Development\""
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

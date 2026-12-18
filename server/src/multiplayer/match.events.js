@@ -5,19 +5,11 @@ const normalizeCode = code => String(code || "").trim().toUpperCase();
 export function registerMatchEvents({ socket, matchManager, handleEvent }) {
   let lastAimAt = 0;
 
-  /* ======================================
-     START MATCH
-  ====================================== */
-
   handleEvent("match:start-request", async ({ code }) => {
     code = normalizeCode(code);
 
     await matchManager.startMatch(socket, code);
   });
-
-  /* ======================================
-     CHARACTER DIRECTION
-  ====================================== */
 
   handleEvent("player:direction", async payload => {
     const code = normalizeCode(payload.code);
@@ -28,10 +20,6 @@ export function registerMatchEvents({ socket, matchManager, handleEvent }) {
       // Ignore outdated direction events after a turn change.
     }
   });
-
-  /* ======================================
-     AIM PREVIEW
-  ====================================== */
 
   handleEvent("player:aim", async payload => {
     const now = Date.now();
@@ -49,10 +37,6 @@ export function registerMatchEvents({ socket, matchManager, handleEvent }) {
     }
   });
 
-  /* ======================================
-     THROW REQUEST
-  ====================================== */
-
   handleEvent("throw:request", async payload => {
     const code = normalizeCode(payload.code);
 
@@ -65,10 +49,6 @@ export function registerMatchEvents({ socket, matchManager, handleEvent }) {
       });
     }
   });
-
-  /* ======================================
-     NEXT LEVEL
-  ====================================== */
 
   handleEvent("level:next-request", async ({ code }) => {
     code = normalizeCode(code);

@@ -1,6 +1,8 @@
 const TIME_LIMITS = { easy: 60, medium: 75, hard: 90, insane: 120 };
+import { playGameSound } from "./game-sound.js";
 
 const STUCK_DURATION = 3000;
+const STUCK_DELAY = 1500;
 const STUCK_SPEED = 1.5;
 
 export class MatchSystem {
@@ -16,7 +18,6 @@ export class MatchSystem {
         this.reset();
     }
 
-    /* Ground Collision */
 
     handleCollision(event) {
         const scene = this.scene;
@@ -28,16 +29,28 @@ export class MatchSystem {
         const groundBody = scene.ground.body;
 
         for (const pair of event.pairs) {
-            const hitGround = (pair.bodyA === ballBody && pair.bodyB === groundBody) || (pair.bodyB === ballBody && pair.bodyA === groundBody);
+            const otherBody = pair.bodyA === ballBody ? pair.bodyB : pair.bodyB === ballBody ? pair.bodyA : null;
+            const hitGround = otherBody === groundBody;
 
             if (hitGround) {
                 this.pendingGround = true;
                 break;
             }
+
+            if (otherBody?.label === "boundary") {
+                playGameSound(scene, "bounce", .78);
+                continue;
+            }
+
+            const hitSolid = scene.obstacles?.some(obstacle => obstacle.body === otherBody)
+                || scene.platforms?.some(platform => platform.body === otherBody);
+
+            if (hitSolid) {
+                playGameSound(scene, "bounce", .78);
+            }
         }
     }
 
-    /* Timer */
 
     updateTimer() {
         const seconds = Math.max(0, Math.ceil(this.remainingTime / 1000));
@@ -57,7 +70,6 @@ export class MatchSystem {
 
     }
 
-    /* Stuck Ball Detection */
 
     isBallRestingOnObject() {
         const scene = this.scene;
@@ -74,7 +86,6 @@ export class MatchSystem {
         });
     }
 
-    /* Stuck Ball Countdown */
 
     updateStuckCountdown() {
         const scene = this.scene;
@@ -95,7 +106,21 @@ export class MatchSystem {
         if (!this.stuckSurface) {
             this.stuckSurface = true;
             this.stuckStartedAt = performance.now();
+        }
 
+        const elapsed = performance.now() - this.stuckStartedAt;
+        const countdownElapsed = Math.max(0, elapsed - STUCK_DELAY);
+        const seconds = Math.max(0, Math.ceil((STUCK_DURATION - countdownElapsed) / 1000));
+
+        if (elapsed >= STUCK_DELAY + STUCK_DURATION) {
+            this.clearStuckCountdown();
+            this.loseCurrentBall("BALL STUCK");
+            return true;
+        }
+
+        if (elapsed < STUCK_DELAY) return false;
+
+        if (!this.stuckCountdownText) {
             this.stuckCountdownText = scene.add.text(ball.x, ball.y - 48, "3", {
                 fontFamily: "Barlow Condensed, Impact, sans-serif",
                 fontSize: "48px",
@@ -104,15 +129,6 @@ export class MatchSystem {
                 stroke: "#17101c",
                 strokeThickness: 6
             }).setOrigin(0.5).setDepth(13);
-        }
-
-        const elapsed = performance.now() - this.stuckStartedAt;
-        const seconds = Math.max(0, Math.ceil((STUCK_DURATION - elapsed) / 1000));
-
-        if (seconds <= 0) {
-            this.clearStuckCountdown();
-            this.loseCurrentBall("BALL STUCK");
-            return true;
         }
 
         this.stuckCountdownText.setPosition(ball.x, ball.y - 48);
@@ -141,9 +157,7 @@ export class MatchSystem {
         this.lastStuckSecond = -1;
     }
 
-    /* Update */
 
-    /* Update */
 
     update() {
         const scene = this.scene;
@@ -163,8 +177,6 @@ export class MatchSystem {
             return true;
         }
 
-        // A catch and a ground contact can be reported in the same Matter
-        // tick. Let the catch win instead of removing a ball that hit a Bro.
         if (this.pendingGround && scene.catchingSystem?.pendingCatch != null) {
             this.pendingGround = false;
         }
@@ -184,9 +196,7 @@ export class MatchSystem {
         return false;
     }
 
-    /* Lose Ball */
 
-    /* Lose Ball */
 
     loseCurrentBall(reason = "MISSED") {
         const scene = this.scene;
@@ -201,6 +211,10 @@ export class MatchSystem {
 
         this.showMissEffect(x, y, reason);
 
+        if (reason === "GROUND HIT" || reason === "AIRBALL") {
+            playGameSound(scene, "bounce", .78);
+        }
+
         if (!scene.ballSystem.inFlight) {
             scene.ballSystem.startFlight();
         }
@@ -208,7 +222,6 @@ export class MatchSystem {
         scene.ballSystem.loseBall();
     }
 
-    /* Miss Effect */
 
     showMissEffect(x, y, reason) {
         const scene = this.scene;
@@ -235,7 +248,6 @@ export class MatchSystem {
         });
     }
 
-    /* Reset */
 
     reset() {
         this.clearStuckCountdown();
@@ -249,9 +261,7 @@ export class MatchSystem {
         this.updateTimer();
     }
 
-    /* Cleanup */
 
-    /* Cleanup */
 
     destroy() {
         this.clearStuckCountdown();

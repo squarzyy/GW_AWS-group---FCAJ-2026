@@ -14,7 +14,6 @@ export class StarManager {
     this.createStars();
   }
 
-  /* Create Stars */
 
   createStars() {
     const positions = this.level.stars || [];
@@ -38,13 +37,11 @@ export class StarManager {
     });
   }
 
-  /* Collision Detection */
 
   findByBody(body) {
     return [...this.stars.values()].find(star => star.body === body);
   }
 
-  /* Collect Star */
 
   collect(starId, playerIndex) {
     const star = this.stars.get(starId);
@@ -65,7 +62,6 @@ export class StarManager {
     };
   }
 
-  /* Star Statistics */
 
   getCollectedCount() {
     return [...this.stars.values()].filter(star => star.collected).length;
@@ -79,13 +75,11 @@ export class StarManager {
     return this.stars.size;
   }
 
-  /* Network State */
 
   getState() {
     return [...this.stars.values()].map(({ body, ...star }) => ({ ...star }));
   }
 
-  /* Cleanup */
 
   destroy() {
     for (const star of this.stars.values()) {

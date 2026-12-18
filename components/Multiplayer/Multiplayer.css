@@ -1,8 +1,16 @@
-/* MULTIPLAYER — PASS ME BRO */
-
 .multiplayer-page {
   --mp-create: #8054c7;
   --mp-join: #d97724;
+}
+
+.multiplayer-page .sport-heading {
+  padding-bottom: 23px;
+  border-bottom: 1px solid #ffffff26;
+}
+
+.multiplayer-page .mp-mode-grid {
+  padding-bottom: 28px;
+  border-bottom: 1px solid #ffffff26;
 }
 
 .mp-rejoin-notice {
@@ -18,10 +26,22 @@
   box-shadow: 0 10px 28px #0004;
 }
 
-.mp-rejoin-notice[hidden] { display: none; }
+.mp-rejoin-notice[hidden] {
+  display: none;
+}
 
-.mp-rejoin-notice strong { display: block; color: #ffc43c; font-size: 13px; letter-spacing: 1.5px; }
-.mp-rejoin-notice span { display: block; margin-top: 5px; color: #aeb7d0; font-size: 12px; }
+.mp-rejoin-notice strong {
+  display: block;
+  color: #ffc43c;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+}
+.mp-rejoin-notice span {
+  display: block;
+  margin-top: 5px;
+  color: #aeb7d0;
+  font-size: 12px;
+}
 
 .mp-rejoin-button {
   flex: 0 0 auto;
@@ -36,7 +56,59 @@
   cursor: pointer;
 }
 
-/* CARD COLOR THEMES */
+.mp-error-backdrop {
+  position: fixed;
+  z-index: 300;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #060714c9;
+  backdrop-filter: blur(8px);
+}
+.mp-error-popup {
+  width: min(420px, 100%);
+  padding: 34px;
+  border: 1px solid #fb718588;
+  border-top: 4px solid #fb7185;
+  background: linear-gradient(145deg, #281726, #101326 70%);
+  box-shadow: 0 28px 90px #000b;
+  text-align: center;
+}
+.mp-error-popup > span {
+  color: #fb7185;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+.mp-error-popup h2 {
+  margin: 10px 0;
+  color: #fff;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 38px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.95;
+}
+.mp-error-popup p {
+  margin: 0;
+  color: #c1c9df;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.mp-error-popup button {
+  min-width: 140px;
+  margin-top: 25px;
+  padding: 12px 18px;
+  border: 0;
+  background: #fb7185;
+  color: #24101a;
+  font:
+    900 13px "DM Sans",
+    sans-serif;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
 
 .multiplayer-page .mp-create-card {
   --sport-accent: #8054c7;
@@ -87,19 +159,6 @@
   background: var(--sport-accent);
 }
 
-/* ONLINE INDICATOR */
-
-.multiplayer-page .mp-online-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 8px #4ade8040;
-}
-
 .multiplayer-page .mp-account {
   display: inline-flex;
   align-items: center;
@@ -140,8 +199,6 @@
   object-fit: cover;
 }
 
-/* CARD ARTWORK */
-
 .multiplayer-page .sport-art {
   position: relative;
   overflow: hidden;
@@ -158,23 +215,21 @@
 
 .multiplayer-page .sport-art-cut {
   background: var(--sport-art-color);
-  opacity: .15;
+  opacity: 0.15;
 }
 
 .multiplayer-page .sport-court {
   color: #c3c7d5;
-  opacity: .12;
+  opacity: 0.12;
 }
 
 .multiplayer-page .sport-art-number {
-  opacity: .7;
+  opacity: 0.7;
 }
 
 .multiplayer-page .sport-art-label {
   z-index: 6;
 }
-
-/* CHARACTERS */
 
 .mp-team {
   position: absolute;
@@ -182,7 +237,7 @@
   z-index: 3;
   overflow: hidden;
   pointer-events: none;
-  transition: transform .35s ease;
+  transition: transform 0.35s ease;
 }
 
 .multiplayer-page .mp-card:hover .mp-team {
@@ -200,15 +255,14 @@
   pointer-events: none;
 }
 
-/* CREATE ROOM — CYAN CHARACTER */
-
 .mp-captain {
   left: 26%;
   bottom: -8%;
   width: 48%;
   height: 100%;
   z-index: 3;
-  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(.9) drop-shadow(8px 12px 0 #0006);
+  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(0.9)
+    drop-shadow(8px 12px 0 #0006);
 }
 
 .mp-captain-ball {
@@ -242,8 +296,6 @@
   box-shadow: 4px 4px 0 #0004;
 }
 
-/* JOIN ROOM — CHARACTER 1 CYAN */
-
 .mp-squad-left {
   left: -5%;
   bottom: -8%;
@@ -251,10 +303,9 @@
   height: 90%;
   z-index: 2;
   transform: rotate(-9deg);
-  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(.9) drop-shadow(0 12px 8px #0007);
+  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(0.9)
+    drop-shadow(0 12px 8px #0007);
 }
-
-/* JOIN ROOM — CHARACTER 2 GOLD */
 
 .mp-squad-center {
   left: 26%;
@@ -262,10 +313,9 @@
   width: 48%;
   height: 82%;
   z-index: 3;
-  filter: sepia(1) saturate(3.5) hue-rotate(345deg) brightness(.9) drop-shadow(0 12px 8px #0007);
+  filter: sepia(1) saturate(3.5) hue-rotate(345deg) brightness(0.9)
+    drop-shadow(0 12px 8px #0007);
 }
-
-/* JOIN ROOM — CHARACTER 3 PINK */
 
 .mp-squad-right {
   right: -5%;
@@ -274,10 +324,9 @@
   height: 90%;
   z-index: 2;
   transform: rotate(9deg);
-  filter: sepia(1) saturate(3.5) hue-rotate(220deg) brightness(.9) drop-shadow(0 12px 8px #0007);
+  filter: sepia(1) saturate(3.5) hue-rotate(220deg) brightness(0.9)
+    drop-shadow(0 12px 8px #0007);
 }
-
-/* JOIN ROOM BALL */
 
 .mp-squad-ball {
   position: absolute;
@@ -310,8 +359,6 @@
   box-shadow: 4px 4px 0 #0004;
 }
 
-/* ROOM ACTIONS */
-
 .mp-card-extra {
   display: flex;
   align-items: center;
@@ -332,8 +379,6 @@
   margin-top: auto;
 }
 
-/* ROOM CODE INPUT */
-
 .mp-room-input {
   width: 100%;
   min-width: 0;
@@ -349,7 +394,9 @@
   font-weight: 800;
   letter-spacing: 2px;
   text-transform: uppercase;
-  transition: border-color .2s, box-shadow .2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .mp-room-input::placeholder {
@@ -363,15 +410,13 @@
   box-shadow: 0 0 0 3px #d9772415;
 }
 
-/* CREATE / JOIN BUTTONS */
-
 .mp-action {
   width: 100%;
   border: 0;
   border-radius: 0;
   text-align: left;
   cursor: pointer;
-  transition: background .2s;
+  transition: background 0.2s;
 }
 
 .multiplayer-page .mp-create-card .mp-action {
@@ -398,31 +443,9 @@
 }
 
 .mp-action:disabled {
-  opacity: .45;
+  opacity: 0.45;
   cursor: not-allowed;
 }
-
-/* MULTIPLAYER STATUS */
-
-.mp-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  margin-top: 24px;
-  padding: 14px 18px;
-  border-left: 3px solid var(--mp-create);
-  background: #ffffff05;
-}
-
-.mp-status p {
-  margin: 0;
-  color: #aeb7d0;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-/* ROOM STATE */
 
 .mp-room-state {
   margin-top: 24px;
@@ -448,16 +471,9 @@
   border-radius: 0;
 }
 
-/* RESPONSIVE */
-
 @media (max-width: 800px) {
-
   .multiplayer-page .sport-card-description {
     min-height: auto;
-  }
-
-  .mp-status {
-    margin-top: 18px;
   }
 
   .mp-room-state {
@@ -470,11 +486,9 @@
     padding: 5px 10px;
     letter-spacing: 1.5px;
   }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .mp-team,
   .mp-room-input,
   .mp-action {
@@ -484,5 +498,4 @@
   .multiplayer-page .mp-card:hover .mp-team {
     transform: none;
   }
-
 }

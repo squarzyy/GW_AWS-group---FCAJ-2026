@@ -15,10 +15,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
 
     let loopTimer = null;
 
-    /* ======================================
-       LEVEL INITIALIZATION
-    ====================================== */
-
     function shuffle(values) {
         const result = [...values];
 
@@ -40,15 +36,11 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         const getControlledBros = player => {
             const slots = player.controlledSlots ?? [player.slot];
 
-            // `controlledSlots` are court positions. Convert them back to
-            // persistent Bro identities before the next court shuffle.
             return slots.map(slot => previousBroPositions?.[slot - 1] ?? player.bro ?? player.slot);
         };
         const ownedBros = activePlayers.flatMap(getControlledBros);
         const broPositions = shuffle([...new Set(ownedBros)]);
 
-        // Ownership can change after an AFK takeover. Preserve those Bro
-        // identities; only their left-to-right court positions rotate.
         level.players = level.players.map((player, index) => ({
             ...player,
             character: broPositions[index]
@@ -104,10 +96,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         });
     }
 
-    /* ======================================
-       PLAYER PERMISSION
-    ====================================== */
-
     function requireMember(socket, room) {
         const player = room?.players.get(socket.user.id);
 
@@ -158,9 +146,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         );
     }
 
-    // Levels always contain three characters.  When a smaller party starts a
-    // match, give every unoccupied character to a connected player so the
-    // turn rotation can still progress through the whole level.
     function assignOpenSlots(room) {
         const players = [...room.players.values()]
             .filter(player => !player.abandoned && player.connected)
@@ -194,10 +179,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                 player.controlledSlots = [player.slot];
             });
     }
-
-    /* ======================================
-       STATE SYNCHRONIZATION
-    ====================================== */
 
     function syncPhysicsState(room, runtime) {
         const match = room.match;
@@ -255,10 +236,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
 
         io.to(room.code).volatile.emit("match:snapshot", snapshot);
     }
-
-    /* ======================================
-       START MATCH
-    ====================================== */
 
     async function startMatch(socket, code) {
         return roomManager.runExclusive(code, async () => {
@@ -335,10 +312,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         });
     }
 
-    /* ======================================
-       CHARACTER DIRECTION
-    ====================================== */
-
     async function setDirection(socket, code, payload) {
         return roomManager.runExclusive(code, async () => {
             const room = rooms.get(code);
@@ -365,10 +338,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             });
         });
     }
-
-    /* ======================================
-       AIM SYNCHRONIZATION
-    ====================================== */
 
     async function relayAim(socket, code, payload) {
         return roomManager.runExclusive(code, async () => {
@@ -404,10 +373,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             });
         });
     }
-
-    /* ======================================
-       THROW REQUEST
-    ====================================== */
 
     async function requestThrow(socket, code, payload) {
         return roomManager.runExclusive(code, async () => {
@@ -446,10 +411,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             console.log(`[Multiplayer] ${socket.user.username} threw the ball | Level ${room.match.currentLevel}`);
         });
     }
-
-    /* ======================================
-       PHYSICS EVENTS
-    ====================================== */
 
     function processPhysicsEvents(room, runtime, events) {
         const match = room.match;
@@ -500,8 +461,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                 }
 
                 case "PASS_COMPLETED": {
-                    // Catching your own rebound only returns possession; it is
-                    // not a pass and therefore cannot award pass points.
                     const isSelfCatch = event.from === event.to;
                     const route = `${event.from}->${event.to}`;
                     const routes = Array.isArray(match.passBonusRoutes) ? match.passBonusRoutes : [];
@@ -555,8 +514,26 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
                     break;
                 }
 
+                case "RIM_HIT": {
+                    io.to(room.code).emit("rim:hit", {
+                        code: room.code,
+                        currentLevel: match.currentLevel
+                    });
+
+                    break;
+                }
+
+                case "OBSTACLE_HIT": {
+                    io.to(room.code).emit("ball:bounced", {
+                        code: room.code,
+                        currentLevel: match.currentLevel
+                    });
+
+                    break;
+                }
+
                 case "BASKET_SCORED": {
-                    completeLevel(room, runtime, true, "LEVEL COMPLETE");
+                    completeLevel(room, runtime, true, "CONGRATULATION");
 
                     changed = true;
 
@@ -567,10 +544,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
 
         return changed;
     }
-
-    /* ======================================
-       LEVEL COMPLETION
-    ====================================== */
 
     function completeLevel(room, runtime, victory, reason) {
         const match = room.match;
@@ -653,10 +626,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         };
     }
 
-    /* ======================================
-       SAVE & BROADCAST RESULT
-    ====================================== */
-
     async function publishResult(room, runtime) {
         const pending = runtime.pendingResult;
 
@@ -704,10 +673,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         rooms.delete(room.code);
     }
 
-    /* ======================================
-       NEXT LEVEL
-    ====================================== */
-
     async function advanceLevel(room, code) {
         const previousRuntime = runtimes.get(code);
 
@@ -743,17 +708,10 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         ]));
         const transfers = [];
 
-        // A taken-over player is no longer part of the next level. Their
-        // Bro ownership stays with the remaining players, while the old
-        // disconnected card disappears from the squad UI.
         for (const [playerId, player] of room.players) {
             if (player.abandoned) room.players.delete(playerId);
         }
 
-        // Continuing to the next map is an explicit decision to continue
-        // without disconnected teammates. Give their characters to the
-        // connected squad now rather than leaving the room paused until
-        // the reconnect timer expires.
         for (const source of room.players.values()) {
             if (source.connected || source.abandoned) continue;
 
@@ -856,10 +814,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
             return advanceLevel(room, code);
         });
     }
-
-    /* ======================================
-       SERVER GAME LOOP
-    ====================================== */
 
     async function tickRoom(room, runtime) {
         if (runtime.pendingResult) {
@@ -971,10 +925,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
         console.log("[Multiplayer] Server Physics Loop initialized");
     }
 
-    /* ======================================
-       PAUSE / RESUME
-    ====================================== */
-
     function pause(code) {
         const runtime = runtimes.get(code);
 
@@ -996,10 +946,6 @@ export function createMatchManager({ io, rooms, roomManager, emitRoom }) {
 
         runtime.physics.resume();
     }
-
-    /* ======================================
-       CLEANUP
-    ====================================== */
 
     function destroyRuntime(code) {
         const runtime = runtimes.get(code);

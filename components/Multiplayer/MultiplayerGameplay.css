@@ -1,5 +1,3 @@
-/* MULTIPLAYER GAMEPLAY — PASS ME BRO */
-
 .mg-page {
   --mg-accent: #a78bfa;
   --mg-yellow: #ffc43c;
@@ -14,8 +12,6 @@
   color: #f4f4ff;
   box-sizing: border-box;
 }
-
-/* TOP BAR */
 
 .mg-topbar {
   display: grid;
@@ -78,7 +74,9 @@
   font-weight: 800;
   letter-spacing: 1px;
   cursor: pointer;
-  transition: background .2s, border-color .2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 
 .mg-leave-button svg {
@@ -90,8 +88,6 @@
   background: #fb718520;
   border-color: var(--mg-red);
 }
-
-/* MATCH HUD */
 
 .mg-hud {
   display: grid;
@@ -190,8 +186,6 @@
   filter: drop-shadow(0 2px 0 #0b1730);
 }
 
-/* SQUAD BAR */
-
 .mg-squad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -208,7 +202,9 @@
   padding: 10px 16px;
   border: 1px solid #ffffff15;
   background: #14162b;
-  transition: background .2s, border-color .2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 
 .mg-player-me {
@@ -221,7 +217,15 @@
   box-shadow: none;
 }
 
-.mg-host-crown { position: absolute; top: 8px; right: 10px; color: #ffc43c; font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 3px #0008); }
+.mg-host-crown {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  color: #ffc43c;
+  font-size: 28px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px #0008);
+}
 
 .mg-player-active {
   border-color: #ff6b35;
@@ -241,9 +245,13 @@
   background: transparent;
 }
 
-.mg-player-avatars:has(img:nth-child(2)) { padding: 0 3px; }
+.mg-player-avatars:has(img:nth-child(2)) {
+  padding: 0 3px;
+}
 
-.mg-player-avatars:has(img:nth-child(3)) { flex-basis: 92px; }
+.mg-player-avatars:has(img:nth-child(3)) {
+  flex-basis: 92px;
+}
 
 .mg-bro-portrait {
   position: relative;
@@ -264,16 +272,51 @@
   user-select: none;
 }
 
-.mg-player-avatars img { filter: drop-shadow(4px 6px 0 #0005); }
-.mg-bro-1 img { filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(.9) drop-shadow(4px 6px 0 #0005); }
-.mg-bro-2 img { filter: sepia(1) saturate(3.5) hue-rotate(345deg) brightness(.9) drop-shadow(4px 6px 0 #0005); }
-.mg-bro-3 img { filter: sepia(1) saturate(3.5) hue-rotate(220deg) brightness(.9) drop-shadow(4px 6px 0 #0005); }
+.mg-player-avatars img {
+  filter: drop-shadow(4px 6px 0 #0005);
+}
+.mg-bro-1 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(0.9)
+    drop-shadow(4px 6px 0 #0005);
+}
+.mg-bro-2 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(345deg) brightness(0.9)
+    drop-shadow(4px 6px 0 #0005);
+}
+.mg-bro-3 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(220deg) brightness(0.9)
+    drop-shadow(4px 6px 0 #0005);
+}
+.mg-bro-4 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(185deg) brightness(0.9)
+    drop-shadow(4px 6px 0 #0005);
+}
+.mg-bro-5 img {
+  filter: sepia(0.9) saturate(2.5) hue-rotate(75deg) brightness(0.8)
+    drop-shadow(4px 6px 0 #0005);
+}
+.mg-bro-6 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(275deg) brightness(0.9)
+    drop-shadow(4px 6px 0 #0005);
+}
 
-.mg-player-avatars:has(.mg-bro-portrait:nth-child(2)) .mg-bro-portrait { width: 54%; }
-.mg-player-avatars:has(.mg-bro-portrait:nth-child(3)) .mg-bro-portrait { width: 38%; }
+.mg-player-avatars:has(.mg-bro-portrait:nth-child(2)) .mg-bro-portrait {
+  width: 54%;
+}
+.mg-player-avatars:has(.mg-bro-portrait:nth-child(3)) .mg-bro-portrait {
+  width: 38%;
+}
 
-.mg-disconnected-icon { width: 50px; height: 50px; color: #fb7185; filter: drop-shadow(3px 5px 0 #0008); }
-.mg-disconnected-icon svg { width: 100%; height: 100%; }
+.mg-disconnected-icon {
+  width: 50px;
+  height: 50px;
+  color: #fb7185;
+  filter: drop-shadow(3px 5px 0 #0008);
+}
+.mg-disconnected-icon svg {
+  width: 100%;
+  height: 100%;
+}
 
 .mg-player-avatar {
   flex-shrink: 0;
@@ -357,11 +400,11 @@
 }
 
 .mg-player-active .mg-player-connection {
-  color: #FF5000;
+  color: #ff5000;
 }
 
 .mg-player-active .mg-connection-dot {
-  background: #FF5000;
+  background: #ff5000;
 }
 
 .mg-player-disconnected {
@@ -369,17 +412,22 @@
   background: #fb718508;
   box-shadow: none;
   overflow: hidden;
-  opacity: .68;
+  opacity: 0.68;
 }
 
 .mg-player-disconnected .mg-player-avatars,
 .mg-player-disconnected .mg-player-avatar {
-  opacity: .4;
+  opacity: 0.4;
   filter: grayscale(1);
 }
 
-.mg-player-disconnected .mg-player-connection { color: #fb7185; }
-.mg-reconnect-countdown { color: #ffc43c; font-size: 13px; }
+.mg-player-disconnected .mg-player-connection {
+  color: #fb7185;
+}
+.mg-reconnect-countdown {
+  color: #ffc43c;
+  font-size: 13px;
+}
 
 .mg-disconnect-countdown {
   position: absolute;
@@ -391,8 +439,20 @@
   text-align: center;
 }
 
-.mg-disconnect-countdown strong { color: #ff7650; font-family: "Barlow Condensed", Impact, sans-serif; font-size: 54px; font-style: italic; line-height: .8; }
-.mg-disconnect-countdown span { margin-top: 9px; color: #ffd1c4; font-size: 9px; font-weight: 900; letter-spacing: 2px; }
+.mg-disconnect-countdown strong {
+  color: #ff7650;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 54px;
+  font-style: italic;
+  line-height: 0.8;
+}
+.mg-disconnect-countdown span {
+  margin-top: 9px;
+  color: #ffd1c4;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
 
 .mg-player-disconnected::after {
   position: absolute;
@@ -400,9 +460,14 @@
   inset: 0;
   padding: 3px;
   border-radius: inherit;
-  background: conic-gradient(#ff7650 calc(var(--reconnect-progress, 1) * 1turn), #3c2334 0);
+  background: conic-gradient(
+    #ff7650 calc(var(--reconnect-progress, 1) * 1turn),
+    #3c2334 0
+  );
   content: "";
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
@@ -418,7 +483,9 @@
   background: #05061188;
 }
 
-.mg-takeover-modal[hidden] { display: none; }
+.mg-takeover-modal[hidden] {
+  display: none;
+}
 
 .mg-takeover-card {
   width: min(440px, 100%);
@@ -429,9 +496,29 @@
   text-align: center;
 }
 
-.mg-takeover-kicker { display: block; color: #ffc43c; font-size: 11px; font-weight: 900; letter-spacing: 3px; }
-.mg-takeover-card strong { display: block; margin-top: 12px; color: #fff; font-family: "Barlow Condensed", Impact, sans-serif; font-size: clamp(34px, 7vw, 54px); font-style: italic; font-weight: 900; }
-.mg-takeover-card p { margin: 10px 0 0; color: #c8cee3; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+.mg-takeover-kicker {
+  display: block;
+  color: #ffc43c;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+.mg-takeover-card strong {
+  display: block;
+  margin-top: 12px;
+  color: #fff;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: clamp(34px, 7vw, 54px);
+  font-style: italic;
+  font-weight: 900;
+}
+.mg-takeover-card p {
+  margin: 10px 0 0;
+  color: #c8cee3;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
 
 .mg-network-alert {
   position: fixed;
@@ -456,8 +543,6 @@
 .mg-player-disconnected .mg-connection-dot {
   background: var(--mg-red);
 }
-
-/* TURN INDICATOR */
 
 .mg-turn {
   display: flex;
@@ -499,8 +584,6 @@
   background: currentColor;
 }
 
-/* GAME CONTAINER — FULL WIDTH 16:9 */
-
 .mg-game-container {
   position: relative;
   display: block;
@@ -534,8 +617,6 @@
   touch-action: none;
   user-select: none;
 }
-
-/* MATCH OVERLAY */
 
 .mg-overlay {
   position: absolute;
@@ -577,8 +658,6 @@
   line-height: 1.6;
 }
 
-/* FOOTER */
-
 .mg-footer {
   display: flex;
   align-items: center;
@@ -597,8 +676,6 @@
   gap: 7px;
   color: var(--mg-green);
 }
-
-/* RESPONSIVE */
 
 @media (max-width: 900px) {
   .mg-page {
@@ -708,7 +785,7 @@
 
   .mg-turn {
     font-size: 9px;
-    letter-spacing: .5px;
+    letter-spacing: 0.5px;
   }
 
   .mg-overlay {
@@ -727,7 +804,6 @@
   }
 }
 
-/* SCREEN MATCH & SQUAD SIDEBAR */
 @media (min-width: 901px) {
   .mg-page {
     display: grid;
@@ -739,15 +815,11 @@
     box-sizing: border-box;
   }
 
-  /* TOP BAR */
-
   .mg-topbar {
     grid-column: 1 / -1;
     grid-row: 1;
     min-height: 50px;
   }
-
-  /* MATCH HUD */
 
   .mg-hud {
     grid-column: 1 / -1;
@@ -765,16 +837,12 @@
     font-size: 32px;
   }
 
-  /* SCORE STRIP */
-
   .mg-score-strip {
     grid-column: 1 / -1;
     grid-row: 3;
     padding: 6px 14px;
     margin-bottom: 8px;
   }
-
-  /* TURN INDICATOR */
 
   #mg-turn-indicator {
     grid-column: 1 / -1;
@@ -786,8 +854,6 @@
     padding: 6px 12px;
     margin-bottom: 8px;
   }
-
-  /* GAME SCREEN */
 
   .mg-game-container {
     grid-column: 1;
@@ -807,8 +873,6 @@
     min-height: 0;
     max-height: none;
   }
-
-  /* SQUAD SIDEBAR */
 
   .mg-squad {
     grid-column: 2;
@@ -831,8 +895,6 @@
     font-weight: 900;
     letter-spacing: 3px;
   }
-
-  /* PLAYER CARD */
 
   .mg-player {
     display: flex;
@@ -861,8 +923,6 @@
     object-fit: contain;
     filter: drop-shadow(0 5px 8px #0008);
   }
-
-  /* CHARACTER INFORMATION */
 
   .mg-player-info {
     display: flex;
@@ -904,8 +964,6 @@
     letter-spacing: 1.5px;
   }
 
-  /* CONNECTION STATUS */
-
   .mg-player-connection {
     display: flex;
     justify-content: center;
@@ -917,8 +975,6 @@
     box-sizing: border-box;
     font-size: 8px;
   }
-
-  /* CURRENT PLAYER */
 
   .mg-player-me {
     border-color: #a78bfa77;
@@ -944,8 +1000,6 @@
     color: #ffc43c;
   }
 
-  /* DISCONNECTED PLAYER */
-
   .mg-player-disconnected {
     border-color: #fb718544;
     background: #fb718508;
@@ -957,16 +1011,12 @@
     color: #fb7185;
   }
 
-  /* FOOTER */
-
   .mg-footer {
     grid-column: 1 / -1;
     grid-row: 6;
     min-height: 32px;
   }
 }
-
-/* TABLET & MOBILE */
 
 @media (max-width: 900px) {
   .mg-page {
@@ -984,12 +1034,16 @@
   }
 }
 
-/* ========================================
-   VIEWPORT FIT — NO PAGE SCROLL
-======================================== */
-
 @media (min-width: 901px) {
+  html:has(.mg-page),
   body:has(.mg-page) {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #app:has(.mg-page) {
+    height: 100dvh;
+    min-height: 0;
     overflow: hidden;
   }
 
@@ -1008,8 +1062,6 @@
     box-sizing: border-box;
   }
 
-  /* COMPACT TOP BAR */
-
   .mg-topbar {
     min-height: 46px;
   }
@@ -1021,8 +1073,6 @@
   .mg-leave-button {
     padding: 7px 12px;
   }
-
-  /* COMPACT HUD */
 
   .mg-hud {
     min-height: 54px;
@@ -1048,8 +1098,6 @@
     padding: 5px 10px;
     margin-bottom: 6px;
   }
-
-  /* AUTO FIT GAME SCREEN */
 
   .mg-game-container {
     display: flex;
@@ -1080,8 +1128,6 @@
     image-rendering: pixelated;
     touch-action: none;
   }
-
-  /* RESPONSIVE SQUAD SIDEBAR */
 
   .mg-squad {
     height: 100%;
@@ -1123,22 +1169,18 @@
     padding: 5px 3px;
   }
 
-  /* COMPACT FOOTER */
-
   .mg-footer {
     min-height: 26px;
     font-size: 8px;
   }
 
-  /* RESULT OVERLAY */
-
   .mg-overlay {
+    align-items: center;
     max-height: 100%;
-    overflow-y: auto;
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 }
-
-/* SHORT DESKTOP SCREENS */
 
 @media (min-width: 901px) and (max-height: 750px) {
   .mg-topbar {
@@ -1199,25 +1241,40 @@
   }
 }
 
-/* Keep ball ownership orange across responsive card variants. */
 .mg-player-active {
-  border-color: #FF5000;
+  border-color: #ff5000;
   border-width: 3px;
   background: #14162b;
   box-shadow: none;
 }
 
 .mg-player-active .mg-player-connection,
-.mg-player-active .mg-player-slot { color: #FF5000; }
-
-.mg-player-active .mg-connection-dot { background: #FF5000; }
-
-.mg-player-me { border-color: #ffffff15; }
-.mg-player-active.mg-player-me { border-color: #FF5000 !important; border-width: 3px !important; }
-
-@media (min-width: 901px) {
-  .mg-squad .mg-player { flex: 0 0 calc((100% - 42px) / 3); }
+.mg-player-active .mg-player-slot {
+  color: #ff5000;
 }
 
-:root { --mg-disconnected-icon-size: 100px; }
-.mg-disconnected-icon { width: var(--mg-disconnected-icon-size); height: var(--mg-disconnected-icon-size); }
+.mg-player-active .mg-connection-dot {
+  background: #ff5000;
+}
+
+.mg-player-me {
+  border-color: #ffffff15;
+}
+.mg-player-active.mg-player-me {
+  border-color: #ff5000 !important;
+  border-width: 3px !important;
+}
+
+@media (min-width: 901px) {
+  .mg-squad .mg-player {
+    flex: 0 0 calc((100% - 42px) / 3);
+  }
+}
+
+:root {
+  --mg-disconnected-icon-size: 100px;
+}
+.mg-disconnected-icon {
+  width: var(--mg-disconnected-icon-size);
+  height: var(--mg-disconnected-icon-size);
+}

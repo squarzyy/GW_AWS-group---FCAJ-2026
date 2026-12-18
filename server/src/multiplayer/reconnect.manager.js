@@ -6,7 +6,6 @@ const CLAIM_DURATION = 0;
 export function createReconnectManager({ io, rooms, roomManager, matchManager, emitRoom }) {
   const timers = new Map();
 
-  /* ROOM HELPERS */
 
   function getConnectedPlayers(room) {
     return [...room.players.values()]
@@ -38,7 +37,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     return room;
   }
 
-  /* RANDOM HOST TRANSFER */
 
   function transferHost(room) {
     const host = room.players.get(room.hostId);
@@ -59,7 +57,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     return { code: room.code, previousHostId, hostId: nextHost.id, username: nextHost.username, displayName: nextHost.displayName };
   }
 
-  /* BALL OWNERSHIP */
 
   function syncBallHolder(room) {
     const match = room.match;
@@ -75,7 +72,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     match.ball.holderId = owner?.id ?? null;
   }
 
-  /* RECONNECT STATE */
 
   function syncReconnectState(room) {
     const now = Date.now();
@@ -95,7 +91,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     room.match.reconnect = { waiting, missingSlots: getMissingSlots(room), eligibleSlots: getEligibleSlots(room), serverTime: now };
   }
 
-  /* TIMER MANAGEMENT */
 
   function clearTimer(code) {
     const timer = timers.get(code);
@@ -148,7 +143,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     timers.set(room.code, timer);
   }
 
-  /* CLOSE MATCH */
 
   async function closeMatch(room, reason) {
     const previousStatus = room.status;
@@ -177,7 +171,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     console.log(`[Multiplayer] Match closed: ${room.code} | ${reason}`);
   }
 
-  /* REFRESH MATCH */
 
   async function refreshRoom(room) {
     const connected = getConnectedPlayers(room);
@@ -232,7 +225,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     scheduleTimer(room);
   }
 
-  /* PLAYER DISCONNECT */
 
   async function disconnectPlayer(socket, code) {
     return roomManager.runExclusive(code, async () => {
@@ -269,7 +261,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     });
   }
 
-  /* PLAYER RECONNECT */
 
   async function reconnectPlayer(socket, code) {
     return roomManager.runExclusive(code, async () => {
@@ -343,7 +334,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     });
   }
 
-  /* CHARACTER TRANSFER */
 
   function transferCharacter(room, source, target, slot) {
     const sourceSlots = source.controlledSlots ?? [source.slot];
@@ -367,7 +357,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     return true;
   }
 
-  /* CLAIM CHARACTER */
 
   async function claimCharacter(socket, code, slot) {
     return roomManager.runExclusive(code, async () => {
@@ -410,7 +399,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     });
   }
 
-  /* RANDOM AUTO TAKEOVER */
 
   function selectAutoOwner(room) {
     const connected = getConnectedPlayers(room);
@@ -420,7 +408,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     return connected[randomInt(connected.length)];
   }
 
-  /* FORFEIT MATCH */
 
   async function forfeitMatch(socket, code) {
     return roomManager.runExclusive(code, async () => {
@@ -537,7 +524,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     });
   }
 
-  /* AUTO TAKEOVER AFTER TIMEOUT */
 
   async function processTimeout(code) {
     return roomManager.runExclusive(code, async () => {
@@ -545,8 +531,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
 
       if (!room || room.status !== "paused") return;
 
-      // Keep an all-offline match intact: the last player can still return
-      // and resume it instead of losing the room on a refresh/tab close.
       if (!getConnectedPlayers(room).length) return;
 
       const now = Date.now();
@@ -578,7 +562,6 @@ export function createReconnectManager({ io, rooms, roomManager, matchManager, e
     });
   }
 
-  /* CLEANUP */
 
   function destroy() {
     for (const code of timers.keys()) {

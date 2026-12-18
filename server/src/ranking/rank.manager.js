@@ -8,7 +8,6 @@ export const RANK_TIERS = [
   { name: "Legend", minPoints: 5000, color: "#fb7185" }
 ];
 
-/* Rank Points */
 
 export function calculateRankPoints(totalScore = 0, completedMaps = 0) {
   const score = Math.max(0, totalScore);
@@ -17,7 +16,6 @@ export function calculateRankPoints(totalScore = 0, completedMaps = 0) {
   return Math.floor(score / 10) + maps * 10;
 }
 
-/* Rank Tier */
 
 export function getRankTier(rankPoints = 0) {
   let currentIndex = 0;
@@ -40,7 +38,6 @@ export function getRankTier(rankPoints = 0) {
   };
 }
 
-/* Rank Progress */
 
 export function getRankProgress(rankPoints = 0) {
   const tier = getRankTier(rankPoints);

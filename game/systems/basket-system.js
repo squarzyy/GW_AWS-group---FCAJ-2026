@@ -1,4 +1,5 @@
 import { BASKET_CONFIG } from "../../config/basket.config.js";
+import { playGameSound } from "./game-sound.js";
 
 const RIM_ORIGIN_X = 0.35;
 const RIM_ORIGIN_Y = 0.25;
@@ -28,7 +29,6 @@ export class BasketSystem {
     scene.matter.world.on("collisionstart", this.onCollision);
   }
 
-  /* Rim Colliders */
 
   createRimColliders() {
     const scene = this.scene;
@@ -57,7 +57,6 @@ export class BasketSystem {
     }
   }
 
-  /* Backboard Collider */
 
   createBackboardCollider() {
     const scene = this.scene;
@@ -75,7 +74,6 @@ export class BasketSystem {
     }
   }
 
-  /* Swish Sensor */
 
   createSwishSensor() {
     const scene = this.scene;
@@ -93,7 +91,6 @@ export class BasketSystem {
     }
   }
 
-  /* Collision Detection */
 
   handleCollision(event) {
     const scene = this.scene;
@@ -104,10 +101,15 @@ export class BasketSystem {
     const body = ball.body;
     const sensor = this.swishSensor;
 
-    if (body.velocity.y <= 0) return;
-    if (body.positionPrev.y >= sensor.position.y) return;
-
     for (const pair of event.pairs) {
+      const otherBody = pair.bodyA === body ? pair.bodyB : pair.bodyB === body ? pair.bodyA : null;
+
+      if (otherBody === this.leftRim || otherBody === this.rightRim) {
+        this.playRimSound();
+      }
+
+      if (body.velocity.y <= 0 || body.positionPrev.y >= sensor.position.y) continue;
+
       const hitSensor = (pair.bodyA === body && pair.bodyB === sensor) || (pair.bodyB === body && pair.bodyA === sensor);
 
       if (hitSensor) {
@@ -117,13 +119,16 @@ export class BasketSystem {
     }
   }
 
-  /* Ball Tracking */
+
+  playRimSound() {
+    playGameSound(this.scene, "rim", .68);
+  }
+
 
   syncBall() {
     this.pendingSwish = false;
   }
 
-  /* Basket Detection */
 
   update() {
     if (!this.pendingSwish) return;
@@ -135,7 +140,6 @@ export class BasketSystem {
     this.scoreBasket();
   }
 
-  /* Score */
 
   scoreBasket() {
     const scene = this.scene;
@@ -165,16 +169,17 @@ export class BasketSystem {
     this.playSwishEffect(score);
 
     scene.time.delayedCall(1500, () => {
-      scene.finishGame(true, "LEVEL COMPLETE", score);
+      scene.finishGame(true, "NICE SHOT!", score);
     });
   }
 
-  /* Swish Effect */
 
   playSwishEffect(score) {
     const scene = this.scene;
     const x = this.rimX;
     const y = this.rimY;
+
+    playGameSound(scene, "swish", .86);
 
     this.animateBall(x, y);
     this.createRings(x, y);
@@ -184,7 +189,6 @@ export class BasketSystem {
     scene.cameras.main.shake(130, 0.002);
   }
 
-  /* Ball Through Net */
 
   animateBall(x, y) {
     const scene = this.scene;
@@ -204,7 +208,6 @@ export class BasketSystem {
     });
   }
 
-  /* Glow Rings */
 
   createRings(x, y) {
     const scene = this.scene;
@@ -229,7 +232,6 @@ export class BasketSystem {
     }
   }
 
-  /* Particles */
 
   createParticles(x, y) {
     const scene = this.scene;
@@ -259,7 +261,6 @@ export class BasketSystem {
     }
   }
 
-  /* Score Text */
 
   createScoreText(x, y, score) {
     const scene = this.scene;
@@ -325,7 +326,6 @@ export class BasketSystem {
     });
   }
 
-  /* Cleanup */
 
   destroy() {
     this.completed = true;

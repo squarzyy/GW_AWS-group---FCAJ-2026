@@ -1,5 +1,3 @@
-/* Level Selection */
-
 .level-page {
   --level-accent: #38d9ff;
   position: relative;
@@ -20,8 +18,6 @@
   --level-accent: #22c55e;
 }
 
-/* Background */
-
 .level-background {
   position: absolute;
   inset: 0;
@@ -29,10 +25,9 @@
   pointer-events: none;
   background:
     linear-gradient(110deg, #08091df5, #08091dbb 50%, #08091df5),
-    url("/assets/pass_me_bro/textures/background/background_1.png") center / cover no-repeat;
+    url("/assets/pass_me_bro/textures/background/background_1.png") center /
+      cover no-repeat;
 }
-
-/* Header */
 
 .level-header {
   min-height: 76px;
@@ -75,37 +70,58 @@
 }
 
 .level-brand {
-  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-family: "Barlow Condensed", Impact, sans-serif;
   font-size: 30px;
   font-style: italic;
   font-weight: 900;
   color: #ffc43c;
-  letter-spacing: -.5px;
+  letter-spacing: -0.5px;
 }
 
 .level-brand span {
   color: #ff38a6;
 }
 
-.level-mode {
-  display: flex;
+.level-account {
+  display: inline-flex;
   align-items: center;
   justify-self: end;
-  gap: 10px;
-  color: var(--level-accent);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
+  gap: 9px;
+  min-height: 48px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid #ffffff22;
+  background: #ffffff08;
+  color: #dfe5f5;
+  font:
+    800 11px "DM Sans",
+    sans-serif;
+  letter-spacing: 1px;
+  cursor: pointer;
 }
 
-.level-mode-dot {
-  width: 7px;
-  height: 7px;
-  background: var(--level-accent);
-  transform: rotate(45deg);
+.level-account:hover {
+  border-color: #ffffff55;
+  background: #ffffff12;
 }
-
-/* Content */
+.level-account-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #8b5cf6, #ec4899);
+  color: #fff;
+  font:
+    900 18px "Barlow Condensed",
+    Impact,
+    sans-serif;
+}
+.level-account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 .level-content {
   width: min(1440px, 100%);
@@ -132,11 +148,11 @@
 }
 
 .level-heading h1 {
-  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-family: "Barlow Condensed", Impact, sans-serif;
   font-size: clamp(60px, 8vw, 110px);
   font-weight: 900;
   font-style: italic;
-  line-height: .9;
+  line-height: 0.9;
   letter-spacing: -1.5px;
   color: #fff;
 }
@@ -153,11 +169,11 @@
 }
 
 .level-heading-info strong {
-  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-family: "Barlow Condensed", Impact, sans-serif;
   font-size: 65px;
   font-style: italic;
   font-weight: 900;
-  line-height: .9;
+  line-height: 0.9;
   color: var(--level-accent);
 }
 
@@ -175,15 +191,11 @@
   line-height: 1.6;
 }
 
-/* Grid */
-
 .court-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 18px;
 }
-
-/* Difficulty */
 
 .difficulty-easy {
   --court-accent: #38d9ff;
@@ -209,8 +221,6 @@
   --court-dark: #211022;
 }
 
-/* Card */
-
 .court-card {
   position: relative;
   display: flex;
@@ -224,7 +234,10 @@
   background: var(--court-dark);
   color: #fff;
   text-align: left;
-  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+  transition:
+    transform 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
 }
 
 .court-card:hover {
@@ -239,10 +252,8 @@
 }
 
 .court-card:active {
-  transform: translateY(-1px) scale(.99);
+  transform: translateY(-1px) scale(0.99);
 }
-
-/* Card Artwork */
 
 .court-card-art {
   position: relative;
@@ -258,7 +269,13 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: repeating-linear-gradient(-45deg, transparent 0, transparent 13px, #ffffff07 13px, #ffffff07 16px);
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0,
+    transparent 13px,
+    #ffffff07 13px,
+    #ffffff07 16px
+  );
 }
 
 .court-card-art::after {
@@ -269,7 +286,7 @@
   width: 60%;
   height: 100%;
   background: var(--court-accent);
-  opacity: .07;
+  opacity: 0.07;
   transform: skewX(-24deg);
 }
 
@@ -278,21 +295,23 @@
   top: 0;
   left: 5%;
   z-index: 1;
-  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-family: "Barlow Condensed", Impact, sans-serif;
   font-size: clamp(130px, 14vw, 210px);
   font-style: italic;
   font-weight: 900;
   line-height: 1;
   letter-spacing: -8px;
   color: var(--court-accent);
-  opacity: .32;
+  opacity: 0.32;
   user-select: none;
-  transition: transform .3s ease, opacity .3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease;
 }
 
 .court-card:hover .court-card-number {
   transform: translateX(-6px);
-  opacity: .55;
+  opacity: 0.55;
 }
 
 .court-markings {
@@ -302,11 +321,9 @@
   width: 110%;
   height: 90%;
   color: var(--court-accent);
-  opacity: .17;
+  opacity: 0.17;
   transform: rotate(-15deg) scale(1.2);
 }
-
-/* Basketball */
 
 .court-ball {
   position: absolute;
@@ -320,14 +337,12 @@
   pointer-events: none;
   transform: rotate(-18deg);
   filter: drop-shadow(7px 10px 0 #0005);
-  transition: transform .3s ease;
+  transition: transform 0.3s ease;
 }
 
 .court-card:hover .court-ball {
   transform: translate(4px, -12px) rotate(18deg) scale(1.06);
 }
-
-/* Card Body */
 
 .court-card-body {
   display: flex;
@@ -340,7 +355,7 @@
 .court-card-title {
   display: block;
   color: #fff;
-  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-family: "Barlow Condensed", Impact, sans-serif;
   font-size: clamp(30px, 3.2vw, 47px);
   font-style: italic;
   font-weight: 900;
@@ -387,12 +402,12 @@
   padding-top: 15px;
   border-top: 1px solid #ffffff15;
   color: #8996b3;
-  font-size: 9px;
-  font-weight: 700;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 23px;
+  font-style: italic;
+  font-weight: 900;
   letter-spacing: 1px;
 }
-
-/* Play Button */
 
 .court-play {
   display: flex;
@@ -405,20 +420,20 @@
   background: var(--court-accent);
   color: #08091d;
   clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
-  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-family: "Barlow Condensed", Impact, sans-serif;
   font-size: 20px;
   font-style: italic;
   font-weight: 900;
-  letter-spacing: .5px;
+  letter-spacing: 0.5px;
   white-space: nowrap;
-  transition: background .2s ease;
+  transition: background 0.2s ease;
 }
 
 .court-play svg {
   flex-shrink: 0;
   width: 20px;
   height: 20px;
-  transition: transform .2s ease;
+  transition: transform 0.2s ease;
 }
 
 .court-card:hover .court-play {
@@ -428,8 +443,6 @@
 .court-card:hover .court-play svg {
   transform: translateX(4px);
 }
-
-/* Footer */
 
 .level-bottom {
   display: flex;
@@ -455,8 +468,6 @@
   font-weight: 800;
   letter-spacing: 1px;
 }
-
-/* Desktop */
 
 @media (min-width: 1101px) and (max-height: 900px) {
   .level-header {
@@ -514,8 +525,6 @@
   }
 }
 
-/* Tablet */
-
 @media (max-width: 1100px) {
   .court-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -539,21 +548,26 @@
   }
 }
 
-/* Mobile */
-
 @media (max-width: 700px) {
   .level-header {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     padding: 15px 20px;
   }
 
   .level-brand {
-    justify-self: end;
+    justify-self: center;
     font-size: 25px;
   }
 
-  .level-mode {
-    display: none;
+  .level-account {
+    min-height: 40px;
+    padding: 4px 8px 4px 4px;
+    font-size: 10px;
+  }
+  .level-account-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
   }
 
   .level-content {
@@ -581,7 +595,7 @@
   .level-heading-info span {
     font-size: 8px;
     text-align: right;
-    letter-spacing: .5px;
+    letter-spacing: 0.5px;
   }
 
   .court-grid {
@@ -630,8 +644,6 @@
     padding: 20px;
   }
 }
-
-/* Accessibility */
 
 @media (prefers-reduced-motion: reduce) {
   .level-page *,

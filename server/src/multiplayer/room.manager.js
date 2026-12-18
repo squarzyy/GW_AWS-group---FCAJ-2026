@@ -1,4 +1,5 @@
 export function createRoomManager(rooms, roomRepository) {
+    const BRO_IDS = [1, 2, 3, 4, 5, 6];
     const queues = new Map();
 
     function runExclusive(code, task) {
@@ -75,7 +76,7 @@ export function createRoomManager(rooms, roomRepository) {
             if (room.players.size >= 3) throw new Error("This room is full.");
 
             const usedBros = [...room.players.values()].map(player => player.bro ?? player.slot);
-            const bro = [1, 2, 3].find(number => !usedBros.includes(number));
+            const bro = BRO_IDS.find(number => !usedBros.includes(number));
             const joinOrder = Math.max(-1, ...[...room.players.values()].map(member => member.joinOrder ?? member.slot ?? 0)) + 1;
             const player = { id: socket.user.id, username: socket.user.username, displayName: socket.user.displayName, bro, slot: bro, joinOrder, ready: false, connected: true, controlledSlots: [bro], socketId: socket.id };
 
@@ -131,7 +132,7 @@ export function createRoomManager(rooms, roomRepository) {
                 throw new Error("You can only choose a Bro in the waiting lobby.");
             }
 
-            if (!Number.isInteger(bro) || bro < 1 || bro > 3) {
+            if (!BRO_IDS.includes(bro)) {
                 throw new Error("Choose a valid Bro.");
             }
 
@@ -142,9 +143,6 @@ export function createRoomManager(rooms, roomRepository) {
             const previous = { bro: player.bro, slot: player.slot, ready: player.ready };
 
             player.bro = bro;
-            // `slot` remains the public identity used by older lobby and
-            // reconnect views; in an active match controlledSlots becomes
-            // the randomly assigned court position instead.
             player.slot = bro;
             player.ready = false;
 

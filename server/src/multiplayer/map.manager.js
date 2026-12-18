@@ -3,7 +3,6 @@ import { levels, getLevel, DEFAULT_ATTEMPTS } from "../../../game/levels/index.j
 
 const TIME_LIMITS = { easy: 60, medium: 75, hard: 90, insane: 120 };
 
-/* Available Maps */
 
 export function getAvailableMapIds() {
   return Object.keys(levels)
@@ -12,7 +11,6 @@ export function getAvailableMapIds() {
     .sort((a, b) => a - b);
 }
 
-/* Fisher-Yates Shuffle */
 
 export function generateMapOrder() {
   const order = getAvailableMapIds();
@@ -30,7 +28,6 @@ export function generateMapOrder() {
   return order;
 }
 
-/* Map Configuration */
 
 export function getMapConfig(levelId) {
   const level = getLevel(levelId);
@@ -42,7 +39,6 @@ export function getMapConfig(levelId) {
   return level;
 }
 
-/* Level Configuration */
 
 export function createLevelConfig(levelId) {
   const level = getMapConfig(levelId);
@@ -59,7 +55,6 @@ export function createLevelConfig(levelId) {
   };
 }
 
-/* Map Rotation */
 
 export function createMapRotation() {
   const mapOrder = generateMapOrder();
@@ -74,7 +69,6 @@ export function createMapRotation() {
   };
 }
 
-/* Next Level */
 
 export function getNextLevel(match) {
   const nextLevel = match.currentLevel + 1;
@@ -89,7 +83,6 @@ export function getNextLevel(match) {
   };
 }
 
-/* Completion */
 
 export function isFinalLevel(match) {
   return match.currentLevel >= match.totalLevels;

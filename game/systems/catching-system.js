@@ -1,3 +1,5 @@
+import { playGameSound } from "./game-sound.js";
+
 export class CatchingSystem {
     constructor(scene) {
         this.scene = scene;
@@ -8,7 +10,6 @@ export class CatchingSystem {
         scene.matter.world.on("collisionstart", this.onCollision);
     }
 
-    /* Collision */
 
     handleCollision(event) {
         const scene = this.scene;
@@ -30,7 +31,7 @@ export class CatchingSystem {
             }
 
             for (let index = 0; index < scene.players.length; index++) {
-                const canSelfCatch = scene.ballSystem.hasRebounded || ballBody.velocity.y > 0;
+                const canSelfCatch = scene.ballSystem.hasRebounded;
 
                 if (index === scene.turn && !canSelfCatch) continue;
 
@@ -47,7 +48,6 @@ export class CatchingSystem {
         }
     }
 
-    /* Catch */
 
     update() {
         if (this.pendingCatch === null) return;
@@ -62,6 +62,8 @@ export class CatchingSystem {
         this.scene.ballSystem.holdBall(playerIndex);
 
         if (previousPlayerIndex === playerIndex) return;
+
+        playGameSound(this.scene, "catch", .72);
 
         const route = `${previousPlayerIndex}->${playerIndex}`;
         const scoredPass = !this.scene.passBonusRoutes.has(route);
@@ -80,7 +82,6 @@ export class CatchingSystem {
         this.pendingCatch = null;
     }
 
-    /* Cleanup */
 
     destroy() {
         this.scene.matter?.world?.off("collisionstart", this.onCollision);

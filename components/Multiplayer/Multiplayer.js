@@ -103,7 +103,7 @@ export function Multiplayer(user = null) {
                 
               </div>
 
-              <h2 class="sport-card-title">CREATE</h2>
+              <h2 class="sport-card-title">CREATE ROOM</h2>
 
               <p class="sport-card-description">
                 Create your own room, invite your friends and take on the court together.
@@ -112,7 +112,7 @@ export function Multiplayer(user = null) {
               <div class="sport-card-info">
                 <span>3 PLAYERS</span>
                 <span class="sport-info-dot"></span>
-                <span>ONLINE CO-OP</span>
+                <span>PASS ME BRO</span>
               </div>
 
               <div class="mp-card-extra">
@@ -120,7 +120,7 @@ export function Multiplayer(user = null) {
               </div>
 
               <button class="sport-card-action mp-action" type="button" data-action="create-room">
-                <span>CREATE ROOM</span>
+                <span>START YOUR ROOM</span>
                 ${ArrowIcon()}
               </button>
 
@@ -168,7 +168,7 @@ export function Multiplayer(user = null) {
               
               </div>
 
-              <h2 class="sport-card-title">JOIN</h2>
+              <h2 class="sport-card-title">JOIN ONLINE</h2>
 
               <p class="sport-card-description">
                 Got a room code? Join your squad and show everyone what teamwork looks like.
@@ -177,7 +177,7 @@ export function Multiplayer(user = null) {
               <div class="sport-card-info">
                 <span>ROOM CODE</span>
                 <span class="sport-info-dot"></span>
-                <span>REAL-TIME PLAY</span>
+                <span>ONLINE PLAY</span>
               </div>
 
               <form id="join-room-form" class="mp-join-form">
@@ -187,7 +187,7 @@ export function Multiplayer(user = null) {
                 </div>
 
                 <button class="sport-card-action mp-action" type="submit">
-                  <span>JOIN ROOM</span>
+                  <span>SEARCH ROOM</span>
                   ${ArrowIcon()}
                 </button>
 
@@ -199,13 +199,6 @@ export function Multiplayer(user = null) {
 
         </div>
 
-        <!-- MULTIPLAYER STATUS -->
-
-        <div class="mp-status">
-          <span class="mp-online-dot"></span>
-          <p id="lobby-message" aria-live="polite">Create a room or join your friends using a room code.</p>
-        </div>
-
         <!-- ROOM STATE -->
 
         <section id="room-state" class="mp-room-state" hidden></section>
@@ -214,7 +207,7 @@ export function Multiplayer(user = null) {
 
       <footer class="sport-footer">
         <span>© 2026 PASS ME BRO</span>
-        <span>V.0.1.0</span>
+        <span>AWS PROJECT</span>
       </footer>
 
     </main>

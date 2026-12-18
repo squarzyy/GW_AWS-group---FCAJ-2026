@@ -13,7 +13,6 @@ export class BallSystem {
     this.holdBall(0);
   }
 
-  /* Holding */
 
   holdBall(playerIndex) {
     const scene = this.scene;
@@ -45,7 +44,6 @@ export class BallSystem {
     scene.updateHud();
   }
 
-  /* Flight */
 
   startFlight() {
     this.inFlight = true;
@@ -66,7 +64,6 @@ export class BallSystem {
     }
   }
 
-  /* Failed Attempt */
 
   loseBall() {
     const scene = this.scene;
@@ -97,7 +94,6 @@ export class BallSystem {
     this.holdBall(0);
   }
 
-  /* Cleanup */
 
   destroy() {
     if (this.turnText?.scene) this.turnText.destroy();

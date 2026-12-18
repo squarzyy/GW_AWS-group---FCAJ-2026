@@ -1,5 +1,3 @@
-/* MULTIPLAYER MATCH SUMMARY */
-
 .mg-overlay {
   overflow-y: auto;
   align-items: flex-start;
@@ -15,6 +13,27 @@
   text-align: center;
   box-shadow: 0 20px 70px #0008;
   box-sizing: border-box;
+}
+
+.mr-final {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.mr-final-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mr-final-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.mr-final-body::-webkit-scrollbar-thumb {
+  background: #a78bfa66;
 }
 
 .mr-eyebrow {
@@ -170,7 +189,7 @@
   background: #ffe4a0;
   transform: scaleX(var(--level-progress, 1));
   transform-origin: left center;
-  transition: transform .2s linear;
+  transition: transform 0.2s linear;
 }
 
 .mr-next-waiting .mr-countdown-progress {
@@ -258,12 +277,59 @@
   font-size: 13px;
 }
 
+@media (min-width: 901px) {
+  .mr-panel {
+    max-height: 100%;
+    padding: clamp(14px, 2.4vh, 26px) clamp(18px, 2.8vw, 32px);
+  }
+
+  .mr-final .mr-trophy {
+    margin-top: 4px;
+    font-size: clamp(28px, 4.2vh, 42px);
+  }
+
+  .mr-final h2 {
+    margin: 5px 0;
+    font-size: clamp(30px, 4.8vh, 58px);
+  }
+
+  .mr-final .mr-subtitle {
+    margin: 6px 0;
+  }
+
+  .mr-final-body {
+    flex: 1 1 auto;
+  }
+
+  .mr-final .mr-map-result,
+  .mr-final .mr-player-result {
+    padding: clamp(5px, 1vh, 10px) 0;
+  }
+
+  .mr-final .mr-total {
+    margin-top: clamp(8px, 1.8vh, 18px);
+  }
+
+  .mr-final .mr-total strong {
+    font-size: clamp(36px, 5vh, 52px);
+  }
+
+  .mr-final .mr-players {
+    margin-top: clamp(7px, 1.4vh, 14px);
+  }
+
+  .mr-final .mr-button {
+    flex: 0 0 auto;
+    min-height: 42px;
+    margin-top: clamp(8px, 1.6vh, 16px);
+    padding: 9px;
+  }
+}
+
 .mr-player-result strong {
   color: #4ade80;
   font-size: 13px;
 }
-
-/* LIVE MATCH SCORE */
 
 .mg-score-strip {
   display: flex;

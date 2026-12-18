@@ -10,10 +10,6 @@ function SquadMember(player, state, userId, level) {
   const isHost = player.id === state.hostId;
   const isConnected = player.connected !== false;
   const playerName = isMe ? "YOU" : (player.displayName || player.username);
-  // While the match is paused for an AFK teammate, the reconnect countdown is
-  // the active state. Do not also mark the ball holder in orange. Once that
-  // player reconnects or is removed from the match, this becomes false and
-  // the holder indicator automatically returns.
   const hasAfkTeammate = (state.players || []).some(teammate =>
     !teammate.abandoned && (teammate.connected === false || state.match?.reconnect?.waiting?.some(waiting => waiting.userId === teammate.id))
   );
@@ -111,7 +107,7 @@ export function MultiplayerGameplay(state, userId, levelId = 1) {
 
         <div class="mg-room">
           <span class="mg-online-dot"></span>
-          <span>ONLINE CO-OP</span>
+          <span>PASS ME BRO</span>
           <strong>${escapeHTML(state.code)}</strong>
         </div>
 
@@ -217,7 +213,6 @@ export function MultiplayerGameplay(state, userId, levelId = 1) {
   `;
 }
 
-/* UPDATE ROOM HUD WITHOUT RECREATING PHASER CANVAS */
 
 export function updateMultiplayerHud(state, userId) {
   const squad = document.getElementById("mg-squad");

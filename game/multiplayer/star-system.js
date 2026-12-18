@@ -4,7 +4,6 @@ export class StarSystem {
     this.stars = new Map();
   }
 
-  /* Create Star */
 
   createStar(data) {
     const scene = this.scene;
@@ -33,7 +32,6 @@ export class StarSystem {
     return star;
   }
 
-  /* Server State */
 
   setState(stars = []) {
     for (const data of stars) {
@@ -54,7 +52,6 @@ export class StarSystem {
     }
   }
 
-  /* Collect */
 
   collect(id, points = 50) {
     const star = this.stars.get(id);
@@ -72,7 +69,6 @@ export class StarSystem {
     this.showParticles(star.x, star.y);
   }
 
-  /* Floating Points */
 
   showPoints(x, y, points) {
     const scene = this.scene;
@@ -96,7 +92,6 @@ export class StarSystem {
     });
   }
 
-  /* Particles */
 
   showParticles(x, y) {
     const scene = this.scene;
@@ -122,7 +117,6 @@ export class StarSystem {
     }
   }
 
-  /* Cleanup */
 
   destroy() {
     for (const star of this.stars.values()) {

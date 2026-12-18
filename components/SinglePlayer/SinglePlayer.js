@@ -2,6 +2,7 @@ import "./SinglePlayer.css";
 
 const characterPath = "/assets/pass_me_bro/textures/character/";
 const propPath = "/assets/pass_me_bro/textures/prop/";
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
 function ArrowIcon() {
   return `
@@ -31,6 +32,16 @@ function RankedIcon() {
   `;
 }
 
+function AccountButton(user) {
+  const name = user?.displayName || user?.username || "GUEST";
+  const avatar = user?.avatar
+    ? `<img src="${escapeHTML(user.avatar)}" alt="${escapeHTML(name)} avatar">`
+    : `<span aria-hidden="true">${escapeHTML(name.slice(0, 1).toUpperCase())}</span>`;
+  const action = user ? 'data-action="open-account"' : 'data-page="auth"';
+
+  return `<button class="sport-account" type="button" ${action} aria-label="Open account"><span class="sport-account-avatar">${avatar}</span><span>${escapeHTML(name)}</span></button>`;
+}
+
 export function SinglePlayer(user = null) {
   const isLoggedIn = Boolean(user);
 
@@ -50,9 +61,7 @@ export function SinglePlayer(user = null) {
           PASS ME BRO<span>!</span>
         </div>
 
-        <div class="sport-account">
-          ${isLoggedIn ? "PLAYER CONNECTED" : "GUEST PLAYER"}
-        </div>
+        ${AccountButton(user)}
 
       </header>
 
@@ -99,11 +108,11 @@ export function SinglePlayer(user = null) {
             <span class="sport-card-content">
 
               <span class="sport-card-meta">
-                <span>CASUAL MODE</span>
+                <span>OFFLINE MODE</span>
                
               </span>
 
-              <span class="sport-card-title">OFFLINE</span>
+              <span class="sport-card-title">QUICK GAME</span>
 
               <span class="sport-card-description">
                 Practice your shots, explore the courts and master every level at your own pace.
@@ -193,7 +202,7 @@ export function SinglePlayer(user = null) {
 
       <footer class="sport-footer">
         <span>© 2026 PASS ME BRO</span>
-        <span>V.0.1.0</span>
+        <span>AWS PROJECT</span>
       </footer>
 
     </main>

@@ -17,6 +17,7 @@ import { createReconnectManager } from "./multiplayer/reconnect.manager.js";
 import { registerMatchEvents } from "./multiplayer/match.events.js";
 import { createRankRepository } from "./ranking/rank.repository.js";
 import { registerRankRoutes } from "./ranking/rank.routes.js";
+import { calculateRankPoints, getRankProgress } from "./ranking/rank.manager.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, "../data");
@@ -32,10 +33,6 @@ const AVATAR_MAX_DATA_URL_LENGTH = Math.ceil(AVATAR_MAX_BYTES / 3) * 4 + 64;
 if (!SECRET || SECRET.length < 32 || !process.env.MONGODB_URI) {
   throw new Error("Configure MONGODB_URI and JWT_SECRET (at least 32 characters) in .env");
 }
-
-/* ========================================
-   MONGODB CONNECTION
-======================================== */
 
 const mongo = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
 
@@ -59,10 +56,6 @@ console.log("[MongoDB] Users collection initialized");
 console.log("[MongoDB] Rooms collection initialized");
 console.log("[MongoDB] Ranking Repository initialized");
 
-/* ========================================
-   LOCAL DATABASE — SINGLE PLAYER
-======================================== */
-
 const emptyDb = () => ({ users: [], progress: [], runs: [], matches: [] });
 
 async function loadDb() {
@@ -85,12 +78,9 @@ const persist = () => writeFile(DATA_FILE, JSON.stringify(db, null, 2));
 const makeId = () => randomUUID();
 
 const publicUser = user => ({ id: user.id, username: user.username, displayName: user.displayName, birthDate: user.birthDate, avatar: user.avatar });
+const publicPlayer = user => ({ id: user.id, username: user.username, displayName: user.displayName, avatar: user.avatar });
 
 const tokenFor = user => jwt.sign({ sub: user.id, username: user.username }, SECRET, { expiresIn: "2h" });
-
-/* ========================================
-   EXPRESS CONFIGURATION
-======================================== */
 
 const app = express();
 
@@ -115,10 +105,6 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: "8mb" }));
 
-/* ========================================
-   AUTHENTICATION MIDDLEWARE
-======================================== */
-
 async function requireAuth(req, res, next) {
   const raw = req.headers.authorization?.replace("Bearer ", "");
 
@@ -141,10 +127,6 @@ app.get("/api/health", (_req, res) => res.json({ ok: true }));
 const asyncRoute = handler => (req, res, next) => {
   Promise.resolve(handler(req, res, next)).catch(next);
 };
-
-/* ========================================
-   VALIDATION
-======================================== */
 
 function validBirthDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -179,10 +161,6 @@ function validAvatar(value) {
 
 const validUsername = value => /^[A-Za-z0-9]{3,20}$/.test(value);
 const validDisplayName = value => /^[A-Za-z]{1,10}$/.test(value);
-
-/* ========================================
-   AUTH — REGISTER
-======================================== */
 
 app.post("/api/auth/register", asyncRoute(async (req, res) => {
   const { password, confirmPassword, birthDate, avatar = "" } = req.body;
@@ -222,6 +200,9 @@ app.post("/api/auth/register", asyncRoute(async (req, res) => {
     passwordHash: await bcrypt.hash(password, 12),
     birthDate,
     avatar,
+    friends: [],
+    incomingFriendRequests: [],
+    outgoingFriendRequests: [],
     createdAt: new Date()
   };
 
@@ -238,10 +219,6 @@ app.post("/api/auth/register", asyncRoute(async (req, res) => {
   res.status(201).json({ token: tokenFor(user), user: publicUser(user) });
 }));
 
-/* ========================================
-   AUTH — LOGIN
-======================================== */
-
 app.post("/api/auth/login", asyncRoute(async (req, res) => {
   const identity = typeof req.body.identity === "string" ? req.body.identity.trim().toLowerCase() : "";
   const password = req.body.password;
@@ -254,10 +231,6 @@ app.post("/api/auth/login", asyncRoute(async (req, res) => {
 
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
-
-/* ========================================
-   AUTH — PROFILE
-======================================== */
 
 app.get("/api/auth/me", requireAuth, asyncRoute(async (req, res) => {
   const user = await users.findOne({ id: req.auth.sub });
@@ -299,8 +272,6 @@ app.patch("/api/auth/me", requireAuth, asyncRoute(async (req, res) => {
       return res.status(401).json({ error: "AUTH_REQUIRED" });
     }
 
-    // Keep an active room in sync as well, so saving a display name can take
-    // effect in the current match without requiring a logout/rejoin.
     if (displayName !== undefined) {
       for (const socket of io.sockets.sockets.values()) {
         if (socket.user?.id === req.auth.sub) socket.user.displayName = result.displayName;
@@ -328,9 +299,53 @@ app.patch("/api/auth/me", requireAuth, asyncRoute(async (req, res) => {
   }
 }));
 
-/* ========================================
-   SINGLE PLAYER — PROGRESS
-======================================== */
+function relationshipFor(user, candidateId) {
+  if ((user.friends ?? []).includes(candidateId)) return "friend";
+  if ((user.incomingFriendRequests ?? []).includes(candidateId)) return "incoming";
+  if ((user.outgoingFriendRequests ?? []).includes(candidateId)) return "outgoing";
+  return "none";
+}
+
+async function friendListFor(userId) {
+  const user = await users.findOne({ id: userId }, { projection: { friends: 1 } });
+  const friendIds = user?.friends ?? [];
+
+  if (!friendIds.length) return [];
+
+  const found = await users.find({ id: { $in: friendIds } }).toArray();
+  const byId = new Map(found.map(friend => [friend.id, publicPlayer(friend)]));
+
+  return friendIds.map(id => {
+    const friend = byId.get(id);
+
+    return friend ? { ...friend, online: socketsForUser(id).length > 0 } : null;
+  }).filter(Boolean);
+}
+
+app.get("/api/social/friends", requireAuth, asyncRoute(async (req, res) => {
+  res.json({ friends: await friendListFor(req.auth.sub) });
+}));
+
+app.get("/api/social/search", requireAuth, asyncRoute(async (req, res) => {
+  const username = typeof req.query.username === "string" ? req.query.username.trim() : "";
+
+  if (!username) return res.json({ users: [] });
+
+  const escaped = username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const requester = await users.findOne({ id: req.auth.sub });
+  const matches = await users.find({
+    id: { $ne: req.auth.sub },
+    usernameKey: { $regex: escaped, $options: "i" }
+  }).limit(8).toArray();
+
+  res.json({
+    users: matches.map(user => ({
+      ...publicPlayer(user),
+      online: socketsForUser(user.id).length > 0,
+      relationship: relationshipFor(requester ?? {}, user.id)
+    }))
+  });
+}));
 
 app.get("/api/progress", requireAuth, (req, res) => {
   res.json({ progress: db.progress.filter(item => item.userId === req.auth.sub) });
@@ -340,13 +355,42 @@ app.get("/api/profile/stats", requireAuth, asyncRoute(async (req, res) => {
   const progress = db.progress.filter(item => item.userId === req.auth.sub);
   const multiplayer = await rankRepository.getPlayerRank(req.auth.sub);
   const singleBestScore = progress.reduce((best, item) => Math.max(best, item.bestScore ?? 0), 0);
+  const singleScore = progress.reduce((sum, item) => sum + (item.bestScore ?? 0), 0);
+  const levelsCompleted = progress.filter(item => item.completed).length;
+  const accounts = await users.find({}, { projection: { _id: 0, id: 1 } }).toArray();
+  const singleRankings = accounts.map(account => {
+    const accountProgress = db.progress.filter(item => item.userId === account.id);
+    const totalScore = accountProgress.reduce((sum, item) => sum + (item.bestScore ?? 0), 0);
+    const completedMaps = accountProgress.filter(item => item.completed).length;
+
+    return {
+      userId: account.id,
+      totalScore,
+      rankPoints: calculateRankPoints(totalScore, completedMaps)
+    };
+  }).filter(player => player.totalScore > 0)
+    .sort((a, b) => b.rankPoints - a.rankPoints || b.totalScore - a.totalScore);
+  const singleIndex = singleRankings.findIndex(player => player.userId === req.auth.sub);
+  const singleRankPoints = singleIndex >= 0 ? singleRankings[singleIndex].rankPoints : 0;
 
   res.json({
     stats: {
-      levelsCompleted: progress.filter(item => item.completed).length,
+      levelsCompleted,
       matchesWon: multiplayer?.matchesWon ?? 0,
       bestScore: Math.max(singleBestScore, multiplayer?.bestScore ?? 0),
-      totalScore: progress.reduce((sum, item) => sum + (item.bestScore ?? 0), 0) + (multiplayer?.totalScore ?? 0)
+      totalScore: singleScore + (multiplayer?.totalScore ?? 0),
+      ranks: {
+        single: singleIndex >= 0 ? {
+          rank: singleIndex + 1,
+          rankPoints: singleRankPoints,
+          tier: getRankProgress(singleRankPoints)
+        } : null,
+        multiplayer: multiplayer?.matchesPlayed > 0 ? {
+          rank: multiplayer.rank,
+          rankPoints: multiplayer.rankPoints,
+          tier: multiplayer.rankTier
+        } : null
+      }
     }
   });
 }));
@@ -386,10 +430,6 @@ app.post("/api/single-player/runs", requireAuth, asyncRoute(async (req, res) => 
   res.status(201).json({ run });
 }));
 
-/* ========================================
-   SINGLE PLAYER — LEADERBOARD
-======================================== */
-
 app.get("/api/leaderboard/single", requireAuth, asyncRoute(async (_req, res) => {
   const accounts = await users.find({}, { projection: { id: 1, username: 1, displayName: 1 } }).toArray();
 
@@ -409,25 +449,13 @@ app.get("/api/leaderboard/single", requireAuth, asyncRoute(async (_req, res) => 
   res.json({ leaderboard: rows });
 }));
 
-/* ========================================
-   MULTIPLAYER — RANKING & LEADERBOARD
-======================================== */
-
 registerRankRoutes({ app, rankRepository, requireAuth, asyncRoute });
-
-/* ========================================
-   EXPRESS ERROR HANDLER
-======================================== */
 
 app.use((error, req, res, next) => {
   console.error(error);
 
   res.status(error.status || 500).json({ error: "Request failed." });
 });
-
-/* ========================================
-   HTTP & SOCKET.IO SERVER
-======================================== */
 
 const httpServer = createServer(app);
 
@@ -439,13 +467,10 @@ const io = new Server(httpServer, {
   }
 });
 
-/* ========================================
-   MULTIPLAYER — ROOM MANAGER
-======================================== */
-
 const rooms = new Map();
 const roomManager = createRoomManager(rooms, roomRepository);
 const lobbyReconnectTimers = new Map();
+const roomInvites = new Map();
 
 const roomCode = () => `PMB-${randomBytes(2).toString("hex").toUpperCase()}`;
 
@@ -482,6 +507,101 @@ function emitRoomError(socket, error) {
   socket.emit("room:error", { message: error.message || "Multiplayer request failed." });
 }
 
+function socketsForUser(userId) {
+  return [...io.sockets.sockets.values()].filter(socket => socket.user?.id === userId);
+}
+
+async function emitFriendsUpdated(...userIds) {
+  await Promise.all([...new Set(userIds)].map(async userId => {
+    const friends = await friendListFor(userId);
+
+    for (const socket of socketsForUser(userId)) {
+      socket.emit("friends:updated", { friends });
+    }
+  }));
+}
+
+async function refreshFriendPresence(userId) {
+  const user = await users.findOne({ id: userId }, { projection: { friends: 1 } });
+
+  await emitFriendsUpdated(userId, ...(user?.friends ?? []));
+}
+
+async function cancelPendingFriendRequests(userId) {
+  const user = await users.findOne({ id: userId }, { projection: { incomingFriendRequests: 1, outgoingFriendRequests: 1 } });
+  const incoming = user?.incomingFriendRequests ?? [];
+  const outgoing = user?.outgoingFriendRequests ?? [];
+
+  if (!incoming.length && !outgoing.length) return;
+
+  await Promise.all([
+    users.updateOne({ id: userId }, { $set: { incomingFriendRequests: [], outgoingFriendRequests: [] } }),
+    ...incoming.map(senderId => users.updateOne({ id: senderId }, { $pull: { outgoingFriendRequests: userId } })),
+    ...outgoing.map(recipientId => users.updateOne({ id: recipientId }, { $pull: { incomingFriendRequests: userId } }))
+  ]);
+
+  for (const senderId of incoming) {
+    for (const senderSocket of socketsForUser(senderId)) {
+      senderSocket.emit("friend:request-cancelled", { userId });
+    }
+  }
+}
+
+function rememberRoomInvite(invite) {
+  const expiresAt = Date.now() + 5 * 60_000;
+  const invites = roomInvites.get(invite.targetId) ?? new Map();
+
+  invites.set(invite.code, { ...invite, expiresAt });
+  roomInvites.set(invite.targetId, invites);
+}
+
+function takeRoomInvite(targetId, code) {
+  const invites = roomInvites.get(targetId);
+  const invite = invites?.get(code);
+
+  if (!invite || invite.expiresAt < Date.now()) {
+    invites?.delete(code);
+    if (invites?.size === 0) roomInvites.delete(targetId);
+    return null;
+  }
+
+  invites.delete(code);
+  if (invites.size === 0) roomInvites.delete(targetId);
+
+  return invite;
+}
+
+function emitPendingRoomInvites(socket) {
+  const invites = roomInvites.get(socket.user.id);
+
+  if (!invites) return;
+
+  const now = Date.now();
+
+  for (const [code, invite] of invites) {
+    const room = rooms.get(code);
+    const maxPlayers = room?.maxPlayers || 3;
+    const isAvailable = invite.expiresAt >= now
+      && room?.status === "lobby"
+      && room.players.has(invite.inviterId)
+      && !room.players.has(socket.user.id)
+      && room.players.size < maxPlayers;
+
+    if (!isAvailable) {
+      invites.delete(code);
+      continue;
+    }
+
+    socket.emit("room:invited", {
+      code,
+      roomName: invite.roomName,
+      inviter: invite.inviter
+    });
+  }
+
+  if (invites.size === 0) roomInvites.delete(socket.user.id);
+}
+
 async function generateRoomCode() {
   for (let attempt = 0; attempt < 20; attempt++) {
     const code = roomCode();
@@ -494,21 +614,9 @@ async function generateRoomCode() {
   throw new Error("Unable to generate room code.");
 }
 
-/* ========================================
-   MULTIPLAYER — MATCH MANAGER
-======================================== */
-
 const matchManager = createMatchManager({ io, rooms, roomManager, emitRoom });
 
-/* ========================================
-   MULTIPLAYER — RECONNECT MANAGER
-======================================== */
-
 const reconnectManager = createReconnectManager({ io, rooms, roomManager, matchManager, emitRoom });
-
-/* ========================================
-   FIND REJOINABLE MATCH
-======================================== */
 
 function findRejoinableMatch(userId) {
   const now = Date.now();
@@ -554,6 +662,7 @@ function findRejoinableMatch(userId) {
         id: member.id,
         username: member.username,
         displayName: member.displayName,
+        bro: member.bro ?? member.slot,
         slot: member.slot,
         connected: member.connected,
         abandoned: Boolean(member.abandoned)
@@ -596,12 +705,6 @@ function emitActiveMatch(socket) {
   });
 }
 
-/* ========================================
-   REPLACE PREVIOUS ROOM
-======================================== */
-
-// Starting or joining another room is an explicit decision to give up any
-// reconnectable match. This also removes a lobby left behind by a refresh.
 async function replacePreviousRoom(socket) {
   const previousRoom = roomManager.findPlayerRoom(socket.user.id);
 
@@ -657,10 +760,6 @@ async function replacePreviousRoom(socket) {
   }
 }
 
-/* ========================================
-   SOCKET.IO — AUTHENTICATION
-======================================== */
-
 io.use(async (socket, next) => {
   try {
     const auth = jwt.verify(socket.handshake.auth?.token, SECRET);
@@ -677,14 +776,14 @@ io.use(async (socket, next) => {
   }
 });
 
-/* ========================================
-   SOCKET.IO — CONNECTION
-======================================== */
-
 io.on("connection", socket => {
   console.log(`[Socket.IO] Connected: ${socket.user.username}`);
 
   const userQueue = `user:${socket.user.id}`;
+
+  refreshFriendPresence(socket.user.id).catch(error => {
+    console.error("[Social] Presence update failed:", error);
+  });
 
   function handleEvent(event, handler) {
     socket.on(event, payload => {
@@ -699,20 +798,148 @@ io.on("connection", socket => {
     });
   }
 
-  /* ======================================
-     CHECK EXISTING MATCH ON CONNECTION
-  ====================================== */
-
   roomManager.runExclusive(userQueue, async () => {
     if (!socket.connected) return;
 
     emitActiveMatch(socket);
+    emitPendingRoomInvites(socket);
 
   }).catch(error => emitRoomError(socket, error));
 
-  /* ======================================
-     CREATE ROOM
-  ====================================== */
+  handleEvent("friend:request", async ({ userId }) => {
+    if (typeof userId !== "string" || userId === socket.user.id) {
+      throw new Error("Choose another player to add.");
+    }
+
+    const [sender, recipient] = await Promise.all([
+      users.findOne({ id: socket.user.id }),
+      users.findOne({ id: userId })
+    ]);
+
+    if (!sender || !recipient) throw new Error("Player not found.");
+    if (!socketsForUser(recipient.id).length) throw new Error("This player is offline. Try again when they return.");
+    if ((sender.friends ?? []).includes(userId)) throw new Error("You are already friends.");
+    if ((sender.outgoingFriendRequests ?? []).includes(userId)) throw new Error("Friend request already sent.");
+
+    if ((sender.incomingFriendRequests ?? []).includes(userId)) {
+      throw new Error("This player has already sent you a friend request.");
+    }
+
+    await Promise.all([
+      users.updateOne({ id: sender.id }, { $addToSet: { outgoingFriendRequests: recipient.id } }),
+      users.updateOne({ id: recipient.id }, { $addToSet: { incomingFriendRequests: sender.id } })
+    ]);
+
+    socket.emit("friend:request-sent", { userId: recipient.id });
+
+    for (const targetSocket of socketsForUser(recipient.id)) {
+      targetSocket.emit("friend:request", { from: publicPlayer(sender) });
+    }
+  });
+
+  handleEvent("friend:respond", async ({ userId, accept }) => {
+    if (typeof userId !== "string" || typeof accept !== "boolean") {
+      throw new Error("Invalid friend request.");
+    }
+
+    const [recipient, sender] = await Promise.all([
+      users.findOne({ id: socket.user.id }),
+      users.findOne({ id: userId })
+    ]);
+
+    if (!recipient || !sender || !(recipient.incomingFriendRequests ?? []).includes(sender.id)) {
+      throw new Error("This friend request is no longer available.");
+    }
+
+    const clearRequest = { $pull: { incomingFriendRequests: sender.id, outgoingFriendRequests: recipient.id } };
+
+    if (accept) {
+      await Promise.all([
+        users.updateOne({ id: recipient.id }, { $addToSet: { friends: sender.id }, ...clearRequest }),
+        users.updateOne({ id: sender.id }, { $addToSet: { friends: recipient.id }, ...clearRequest })
+      ]);
+
+      await emitFriendsUpdated(recipient.id, sender.id);
+
+      for (const sourceSocket of socketsForUser(sender.id)) {
+        sourceSocket.emit("friend:accepted", { user: publicPlayer(recipient) });
+      }
+      return;
+    }
+
+    await Promise.all([
+      users.updateOne({ id: recipient.id }, { $pull: { incomingFriendRequests: sender.id } }),
+      users.updateOne({ id: sender.id }, { $pull: { outgoingFriendRequests: recipient.id } })
+    ]);
+
+    for (const sourceSocket of socketsForUser(sender.id)) {
+      sourceSocket.emit("friend:declined", { userId: recipient.id });
+    }
+  });
+
+  handleEvent("room:invite", async ({ code, userId }) => {
+    code = normalizeCode(code);
+
+    if (typeof userId !== "string" || userId === socket.user.id) {
+      throw new Error("Choose another player to invite.");
+    }
+
+    const room = rooms.get(code);
+    const inviter = room?.players.get(socket.user.id);
+    const invitee = await users.findOne({ id: userId });
+
+    if (!room || room.status !== "lobby" || !inviter?.connected || inviter.socketId !== socket.id) {
+      throw new Error("You can only invite friends from an active waiting room.");
+    }
+
+    if (!invitee) throw new Error("Player not found.");
+    if (room.players.has(userId)) throw new Error("This player is already in your room.");
+    if (room.players.size >= room.maxPlayers) throw new Error("Your room is full.");
+
+    rememberRoomInvite({ code, targetId: userId, inviterId: socket.user.id, roomName: room.name, inviter: publicPlayer(socket.user) });
+
+    const targets = socketsForUser(userId);
+
+    for (const targetSocket of targets) {
+      targetSocket.emit("room:invited", { code, roomName: room.name, inviter: publicPlayer(socket.user) });
+    }
+
+    socket.emit("room:invite-sent", { code, userId });
+  });
+
+  handleEvent("room:invite-response", async ({ code, accept }) => {
+    code = normalizeCode(code);
+
+    if (typeof accept !== "boolean") throw new Error("Invalid room invite.");
+
+    const invite = takeRoomInvite(socket.user.id, code);
+
+    if (!invite) throw new Error("This room invite has expired.");
+
+    if (!accept) {
+      for (const inviterSocket of socketsForUser(invite.inviterId)) {
+        inviterSocket.emit("room:invite-declined", { code, userId: socket.user.id });
+      }
+      return;
+    }
+
+    const room = rooms.get(code);
+
+    if (!room || room.status !== "lobby" || room.players.size >= room.maxPlayers) {
+      throw new Error("This room is no longer available.");
+    }
+
+    const previousRoom = roomManager.findPlayerRoom(socket.user.id);
+
+    if (previousRoom?.code !== code) {
+      await replacePreviousRoom(socket);
+    }
+
+    const joinedRoom = await roomManager.joinRoom(socket, code);
+
+    clearLobbyReconnectTimer(joinedRoom.code, socket.user.id);
+    emitRoom(joinedRoom);
+  });
 
   handleEvent("room:create", async () => {
     await replacePreviousRoom(socket);
@@ -762,18 +989,11 @@ io.on("connection", socket => {
     emitRoom(room);
   });
 
-  /* ======================================
-     JOIN ROOM
-  ====================================== */
-
   handleEvent("room:join", async ({ code }) => {
     code = normalizeCode(code);
 
     const rejoinableMatch = findRejoinableMatch(socket.user.id);
 
-    // A player who enters the code of the match they just left during the
-    // reconnect countdown should return to that match, not be treated as
-    // trying to enter a waiting lobby.
     if (rejoinableMatch?.code === code) {
       await reconnectManager.reconnectPlayer(socket, code);
       emitActiveMatch(socket);
@@ -803,10 +1023,6 @@ io.on("connection", socket => {
     emitRoom(room);
   });
 
-  /* ======================================
-     READY / UNREADY
-  ====================================== */
-
   handleEvent("player:ready", async ({ code, ready }) => {
     code = normalizeCode(code);
 
@@ -822,10 +1038,6 @@ io.on("connection", socket => {
 
     emitRoom(room);
   });
-
-  /* ======================================
-     EXIT ACTIVE MATCH
-  ====================================== */
 
   async function exitActiveMatch(code) {
     const room = rooms.get(code);
@@ -869,16 +1081,11 @@ io.on("connection", socket => {
     emitActiveMatch(socket);
   }
 
-  /* ======================================
-     LEAVE ROOM
-  ====================================== */
-
   handleEvent("room:leave", async ({ code }) => {
     code = normalizeCode(code);
 
     const currentRoom = rooms.get(code);
 
-    /* Leave an active match temporarily */
 
     if (currentRoom?.match && ["playing", "paused"].includes(currentRoom.status)) {
       await exitActiveMatch(code);
@@ -886,7 +1093,6 @@ io.on("connection", socket => {
       return;
     }
 
-    /* Leave waiting lobby permanently */
 
     const previousHostId = currentRoom?.hostId;
     const room = await roomManager.leaveRoom(socket, code);
@@ -953,27 +1159,15 @@ io.on("connection", socket => {
     emitRoom(result.room);
   });
 
-  /* ======================================
-     CHECK ACTIVE MATCH
-  ====================================== */
-
   handleEvent("match:check-active", async () => {
     emitActiveMatch(socket);
   });
-
-  /* ======================================
-     EXIT MATCH TEMPORARILY
-  ====================================== */
 
   handleEvent("match:exit", async ({ code }) => {
     code = normalizeCode(code);
 
     await exitActiveMatch(code);
   });
-
-  /* ======================================
-     REJOIN MATCH
-  ====================================== */
 
   handleEvent("match:rejoin", async ({ code }) => {
     const activeMatch = findRejoinableMatch(socket.user.id);
@@ -1002,11 +1196,6 @@ io.on("connection", socket => {
     }
   });
 
-  /* ======================================
-     CLAIM DISCONNECTED CHARACTER
-  ====================================== */
-
-  /* FORFEIT ACTIVE MATCH */
 
   handleEvent("match:forfeit", async ({ code }) => {
     code = normalizeCode(code);
@@ -1029,18 +1218,20 @@ io.on("connection", socket => {
     }
   });
 
-  /* ======================================
-     MULTIPLAYER GAMEPLAY EVENTS
-  ====================================== */
-
   registerMatchEvents({ socket, matchManager, handleEvent });
-
-  /* ======================================
-     DISCONNECT
-  ====================================== */
 
   socket.on("disconnect", reason => {
     console.log(`[Socket.IO] Disconnected: ${socket.user.username} | ${reason}`);
+
+    refreshFriendPresence(socket.user.id).catch(error => {
+      console.error("[Social] Presence update failed:", error);
+    });
+
+    if (!socketsForUser(socket.user.id).some(activeSocket => activeSocket.id !== socket.id)) {
+      cancelPendingFriendRequests(socket.user.id).catch(error => {
+        console.error("[Social] Friend request cleanup failed:", error);
+      });
+    }
 
     if (shuttingDown) return;
 
@@ -1053,7 +1244,6 @@ io.on("connection", socket => {
 
       if (!player || player.socketId !== socket.id || player.abandoned) return;
 
-      /* DISCONNECT FROM WAITING LOBBY */
 
       if (room.status === "lobby") {
         const updatedRoom = await roomManager.disconnectLobby(socket, room.code);
@@ -1065,7 +1255,6 @@ io.on("connection", socket => {
         return;
       }
 
-      /* DISCONNECT DURING ACTIVE MATCH */
 
       if (!["playing", "paused"].includes(room.status)) return;
 
@@ -1076,10 +1265,6 @@ io.on("connection", socket => {
     });
   });
 });
-
-/* ========================================
-   START SERVER
-======================================== */
 
 let shuttingDown = false;
 
@@ -1096,10 +1281,6 @@ httpServer.listen(PORT, () => {
 
   matchManager.startLoop();
 });
-
-/* ========================================
-   GRACEFUL SHUTDOWN
-======================================== */
 
 async function shutdown(signal) {
   if (shuttingDown) return;

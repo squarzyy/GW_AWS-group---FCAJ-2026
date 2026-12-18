@@ -7,7 +7,6 @@ const SCORE_VALUES = {
   remainingBall: 50
 };
 
-/* Live Score */
 
 export function calculateLiveScore({ successfulPasses = 0, starsCollected = 0 } = {}) {
   const passScore = Math.min(6, Math.max(0, successfulPasses)) * SCORE_VALUES.successfulPass;
@@ -16,7 +15,6 @@ export function calculateLiveScore({ successfulPasses = 0, starsCollected = 0 } 
   return passScore + starScore;
 }
 
-/* Level Score */
 
 export function calculateLevelScore({
   victory = false,
@@ -47,7 +45,6 @@ export function calculateLevelScore({
   };
 }
 
-/* Match Score */
 
 export function calculateMatchScore(levelResults = []) {
   const completedMaps = levelResults.filter(level => level.victory).length;

@@ -84,6 +84,7 @@ export function FinalSummary(state) {
 
       <p class="mr-subtitle">${result.completedMaps} / ${match.totalLevels} MAPS COMPLETED</p>
 
+      <div class="mr-final-body">
       <div class="mr-breakdown">
         ${match.levelResults.map(level => `
           <div class="mr-map-result">
@@ -113,6 +114,7 @@ export function FinalSummary(state) {
             <strong>+${player.score.toLocaleString()} PTS</strong>
           </div>
         `).join("")}
+      </div>
       </div>
 
       <button type="button" class="mr-button" data-action="multiplayer-home">

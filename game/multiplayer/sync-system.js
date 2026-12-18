@@ -11,7 +11,6 @@ export class SyncSystem {
     this.graphics = scene.add.graphics().setDepth(10);
   }
 
-  /* Server Snapshot */
 
   applySnapshot(snapshot) {
     const scene = this.scene;
@@ -44,7 +43,6 @@ export class SyncSystem {
     scene.updateHud();
   }
 
-  /* Ball State */
 
   applyBall(data) {
     const scene = this.scene;
@@ -109,7 +107,6 @@ export class SyncSystem {
     }
   }
 
-  /* Interpolation */
 
   update(delta) {
     if (!this.targetBall) return;
@@ -125,7 +122,6 @@ export class SyncSystem {
     ball.setRotation(target.rotation);
   }
 
-  /* Remote Aim */
 
   setRemoteAim(data) {
     const scene = this.scene;
@@ -181,7 +177,6 @@ export class SyncSystem {
     this.graphics.clear();
   }
 
-  /* Clear Stuck Effect */
 
   clearStuckEffect() {
     this.stuckTimers?.forEach(timer => timer.remove(false));
@@ -231,7 +226,6 @@ export class SyncSystem {
     }));
   }
 
-  /* Timer */
 
   updateTimer(remainingTime) {
     const timer = document.getElementById("match-timer");
@@ -246,7 +240,6 @@ export class SyncSystem {
     timer.style.color = seconds <= 10 ? "#ff5252" : seconds <= 20 ? "#ffc43c" : "#ffffff";
   }
 
-  /* Cleanup */
 
   destroy() {
     this.clearStuckEffect();

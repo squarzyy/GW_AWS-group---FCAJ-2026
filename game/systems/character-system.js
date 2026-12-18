@@ -21,7 +21,6 @@ export class CharacterSystem {
             .setVisible(false);
     }
 
-    /* Direction */
 
     getDirection(player) {
         if (this.scene.aimingSystem?.isLocked()) return player.direction;
@@ -36,7 +35,6 @@ export class CharacterSystem {
         return "front";
     }
 
-    /* Character State */
 
     setState(player, state, direction = player.direction) {
         const action = state === "idle" ? "idle" : "throwing";
@@ -52,7 +50,6 @@ export class CharacterSystem {
         player.characterState = state;
     }
 
-    /* Holding Texture Color */
 
     getColoredHoldingTexture(direction, characterId) {
         const scene = this.scene;
@@ -101,8 +98,6 @@ export class CharacterSystem {
 
             if (!isHand) continue;
 
-            // Use the exact same CSS filter result as the character texture,
-            // rather than Phaser's RGB multiply tint.
             pixels[i] = coloredPixels[i];
             pixels[i + 1] = coloredPixels[i + 1];
             pixels[i + 2] = coloredPixels[i + 2];
@@ -115,7 +110,6 @@ export class CharacterSystem {
         return textureKey;
     }
 
-    /* Holding */
 
     showHolding(player) {
         const scene = this.scene;
@@ -142,7 +136,6 @@ export class CharacterSystem {
         scene.ball.setVisible(false);
     }
 
-    /* Throwing Hand */
 
     showThrowingHand(player) {
         const scene = this.scene;
@@ -176,7 +169,6 @@ export class CharacterSystem {
         this.throwingHands.get(player)?.setVisible(false);
     }
 
-    /* Throwing */
 
     playThrow() {
         const player = this.scene.players[this.scene.turn];
@@ -207,7 +199,6 @@ export class CharacterSystem {
         this.activePlayer = null;
     }
 
-    /* Game Loop */
 
     update() {
         const scene = this.scene;
@@ -247,7 +238,6 @@ export class CharacterSystem {
         this.showHolding(player);
     }
 
-    /* Cleanup */
 
     destroy() {
         for (const timer of this.throwTimers.values()) {

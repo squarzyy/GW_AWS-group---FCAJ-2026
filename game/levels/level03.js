@@ -1,20 +1,23 @@
 export const level03 = {
   id: 3,
-  name: "Step Up",
+  name: "Cyber Night",
   difficulty: "Easy",
   background: "/assets/pass_me_bro/maps/level_03.png",
   width: 1280,
   height: 720,
   attempts: 5,
+
   groundY: 580,
+  groundTint: 0x29345c,
+  stairTint: 0x7564b8,
 
   players: [
-    { id: 1, character: 1, x: 140, y: 580, tint: 0xc084fc },
-    { id: 2, character: 2, x: 510, y: 460, tint: 0x38d9ff },
+    { id: 1, character: 1, x: 140, y: 587, tint: 0xc084fc },
+    { id: 2, character: 2, x: 510, y: 467, tint: 0x38d9ff },
     { id: 3, character: 3, x: 900, y: 340, tint: 0xff5263 }
   ],
 
-  basket: { x: 1150, y: 210 },
+  basket: { x: 1182, y: 350 },
 
   stars: [
     { id: 1, x: 325, y: 320 },
@@ -29,6 +32,6 @@ export const level03 = {
   ],
 
   obstacles: [
-    { type: "crate", x: 340, y: 548, width: 64, height: 64 }
+    { type: "crate", x: 340, y: 548, width: 64, height: 64, tint: 0xd879c5 }
   ]
 };

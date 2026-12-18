@@ -16,10 +16,6 @@ const formatNumber = value => Number(value ?? 0).toLocaleString("en-US");
 
 let activeController = null;
 
-/* ========================================
-   RANK BADGE
-======================================== */
-
 function RankBadge(tier, large = false) {
   const name = tier?.name ?? "Bronze";
   const color = RANK_COLORS[name] ?? RANK_COLORS.Bronze;
@@ -35,10 +31,6 @@ function RankBadge(tier, large = false) {
     </div>
   `;
 }
-
-/* ========================================
-   PERSONAL RANK
-======================================== */
 
 function StatItem(label, value) {
   return `
@@ -113,10 +105,6 @@ function PersonalRank(player) {
   `;
 }
 
-/* ========================================
-   SINGLE PLAYER ROWS
-======================================== */
-
 function SinglePlayerRows(rows) {
   if (!rows.length) {
     return EmptyState("NO SCORES YET", "Complete ranked levels to appear on the leaderboard.");
@@ -163,10 +151,6 @@ function SinglePlayerRows(rows) {
     </div>
   `;
 }
-
-/* ========================================
-   MULTIPLAYER ROWS
-======================================== */
 
 function MultiplayerRows(rows, userId) {
   if (!rows.length) {
@@ -233,10 +217,6 @@ function MultiplayerRows(rows, userId) {
   `;
 }
 
-/* ========================================
-   EMPTY / ERROR STATES
-======================================== */
-
 function EmptyState(title, message) {
   return `
     <div class="lb-empty">
@@ -249,10 +229,6 @@ function EmptyState(title, message) {
     </div>
   `;
 }
-
-/* ========================================
-   LEADERBOARD CONTROLLER
-======================================== */
 
 export class LeaderboardController {
   constructor(root) {
@@ -272,7 +248,6 @@ export class LeaderboardController {
     this.load();
   }
 
-  /* Tab Selection */
 
   handleClick(event) {
     const button = event.target.closest("[data-lb-mode]");
@@ -298,7 +273,6 @@ export class LeaderboardController {
     this.load();
   }
 
-  /* API Request */
 
   async load() {
     const mode = this.mode;
@@ -345,7 +319,6 @@ export class LeaderboardController {
     }
   }
 
-  /* Cleanup */
 
   destroy() {
     this.destroyed = true;
@@ -354,10 +327,6 @@ export class LeaderboardController {
     this.root.removeEventListener("click", this.onClick);
   }
 }
-
-/* ========================================
-   CONTROLLER LIFECYCLE
-======================================== */
 
 export function mountLeaderboard() {
   destroyLeaderboard();

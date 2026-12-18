@@ -11,7 +11,6 @@ export class MultiplayerCharacterSystem extends CharacterSystem {
     this.lastPlayerIndex = null;
   }
 
-  /* Remote Direction */
 
   setRemoteDirection(index, direction) {
     if (!VALID_DIRECTIONS.includes(direction)) return;
@@ -19,7 +18,6 @@ export class MultiplayerCharacterSystem extends CharacterSystem {
     this.remoteDirections.set(index, direction);
   }
 
-  /* Direction Override */
 
   getDirection(player) {
     const scene = this.scene;
@@ -41,7 +39,6 @@ export class MultiplayerCharacterSystem extends CharacterSystem {
     return this.remoteDirections.get(index) ?? player.direction ?? "front";
   }
 
-  /* Update */
 
   update() {
     const scene = this.scene;
@@ -55,7 +52,6 @@ export class MultiplayerCharacterSystem extends CharacterSystem {
     super.update();
   }
 
-  /* Cleanup */
 
   destroy() {
     this.remoteDirections.clear();

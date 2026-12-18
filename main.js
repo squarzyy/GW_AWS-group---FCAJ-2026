@@ -5,10 +5,11 @@ import { LevelSelect } from "./components/SinglePlayer/LevelSelect.js";
 import { SingleGameplay } from "./components/SinglePlayer/SingleGameplay.js";
 import { Multiplayer } from "./components/Multiplayer/Multiplayer.js";
 import { WaitingLobby } from "./components/Multiplayer/WaitingLobby.js";
+import { InviteFriendsModal, FriendRequestModal, RoomInviteModal } from "./components/Multiplayer/Friends.js";
 import { Leaderboard } from "./components/Leaderboard/Leaderboard.js";
 import { mountLeaderboard, destroyLeaderboard } from "./components/Leaderboard/LeaderboardController.js";
-import { Options } from "./components/Options/Options.js";
-import { AccountModal, AuthPage, EditProfilePage, RegisterPage } from "./components/Auth/Auth.js";
+import { Options, OptionsModal } from "./components/Options/Options.js";
+import { AccountModal, AuthPage, EditProfilePage, ProfileRankCard, RegisterPage } from "./components/Auth/Auth.js";
 import { auth } from "./services/api.js";
 import { destroySingleGame, mountSingleGame, restartSingleGame } from "./game/single-game.js";
 import { AuthModal } from "./components/AuthModal/AuthModal.js";
@@ -28,6 +29,16 @@ let socket;
 let roomCode;
 let currentRoomState = null;
 let gameplayController = null;
+const MULTIPLAYER_BRO_IDS = [1, 2, 3, 4, 5, 6];
+let friends = [];
+let friendSearchResults = [];
+let friendSearchQuery = "";
+let showFriends = false;
+let friendSearchTimer = null;
+let pendingRoomEntry = null;
+const roomInviteSentUserIds = new Set();
+const roomInviteDeclinedUserIds = new Set();
+const roomInviteDeclineTimers = new Map();
 
 let pendingRoomAction = false;
 let pendingLeave = false;
@@ -44,6 +55,10 @@ function openAccountModal(mode = "profile") {
       document.querySelectorAll("[data-profile-stat]").forEach(node => {
         node.textContent = Number(stats?.[node.dataset.profileStat] ?? 0).toLocaleString();
       });
+      document.querySelectorAll("[data-profile-rank]").forEach(node => {
+        const mode = node.dataset.profileRank;
+        node.innerHTML = ProfileRankCard(mode === "single" ? "SINGLE PLAYER" : "MULTIPLAYER", stats?.ranks?.[mode]);
+      });
     }).catch(() => {
       // A new account has no recorded results yet, so the zero values remain.
     });
@@ -54,9 +69,95 @@ function closeAccountModal() {
   document.querySelector(".account-modal-backdrop")?.remove();
 }
 
-/* ========================================
-   ROUTING
-======================================== */
+function openOptionsModal() {
+  document.querySelector(".options-modal-backdrop")?.remove();
+  app.insertAdjacentHTML("beforeend", OptionsModal());
+  loadOptions();
+}
+
+function closeOptionsModal() {
+  document.querySelector(".options-modal-backdrop")?.remove();
+}
+
+function closeSocialModal(type) {
+  const selector = type ? `[data-social-modal="${type}"]` : ".social-backdrop";
+  document.querySelector(selector)?.remove();
+}
+
+function showRoomError(message = "Something went wrong. Please try again.") {
+  document.querySelector(".mp-error-backdrop")?.remove();
+  app.insertAdjacentHTML("beforeend", `
+    <section class="mp-error-backdrop" role="dialog" aria-modal="true" aria-labelledby="mp-error-title">
+      <div class="mp-error-popup">
+        <span>ROOM NOTICE</span>
+        <h2 id="mp-error-title">CHECK YOUR ROOM</h2>
+        <p>${escapeHTML(message)}</p>
+        <button type="button" data-action="close-room-error">GOT IT</button>
+      </div>
+    </section>
+  `);
+}
+
+function renderInviteFriendsModal() {
+  closeSocialModal("invite");
+
+  if (!currentRoomState || currentRoomState.status !== "lobby") return;
+
+  app.insertAdjacentHTML("beforeend", InviteFriendsModal({
+    friends,
+    results: friendSearchResults,
+    query: friendSearchQuery,
+    showFriends,
+    invitedUserIds: roomInviteSentUserIds,
+    declinedInviteUserIds: roomInviteDeclinedUserIds
+  }));
+
+  if (friendSearchQuery) {
+    requestAnimationFrame(() => document.querySelector('#friend-search-form input')?.focus());
+  }
+}
+
+async function loadFriends() {
+  if (!auth.user) return [];
+
+  const response = await auth.request("/social/friends");
+  friends = response.friends ?? [];
+
+  return friends;
+}
+
+async function openInviteFriends() {
+  if (!socket?.connected || currentRoomState?.status !== "lobby") {
+    setLobbyMessage("Create or join a waiting room before inviting friends.");
+    return;
+  }
+
+  friendSearchQuery = "";
+  friendSearchResults = [];
+  showFriends = false;
+
+  try {
+    await loadFriends();
+    renderInviteFriendsModal();
+  } catch (error) {
+    setLobbyMessage(error.message.replaceAll("_", " "));
+  }
+}
+
+async function searchFriends(username) {
+  friendSearchQuery = username.trim();
+  friendSearchResults = [];
+  showFriends = false;
+  const query = friendSearchQuery;
+
+  if (query) {
+    const response = await auth.request(`/social/search?username=${encodeURIComponent(query)}`);
+    if (query !== friendSearchQuery) return;
+    friendSearchResults = response.users ?? [];
+  }
+
+  renderInviteFriendsModal();
+}
 
 const routes = { "/": "menu", "/login": "auth", "/sign-up": "register", "/profile": "profile", "/profile/edit": "editProfile", "/single-player": "single", "/single-player/offline": "levels", "/single-player/ranked": "ranked", "/levels": "levels", "/multiplayer": "multiplayer", "/leaderboard": "leaderboard", "/options": "options" };
 
@@ -64,11 +165,32 @@ const paths = { menu: "/", auth: "/login", register: "/sign-up", profile: "/prof
 
 const protectedPages = new Set(["profile", "editProfile", "multiplayer", "leaderboard", "ranked", "rankedGameplay"]);
 
-const renderers = { menu: () => MainMenu(auth.user), auth: () => AuthPage(null), profile: () => AuthPage(auth.user), editProfile: () => EditProfilePage(auth.user), register: RegisterPage, single: () => SinglePlayer(auth.user), levels: () => LevelSelect("offline"), ranked: () => LevelSelect("ranked"), offlineGameplay: () => SingleGameplay(currentLevel, "offline"), rankedGameplay: () => SingleGameplay(currentLevel, "ranked"), multiplayer: () => Multiplayer(auth.user), leaderboard: Leaderboard, options: Options };
+const renderers = { menu: () => MainMenu(auth.user), auth: () => AuthPage(null), profile: () => AuthPage(auth.user), editProfile: () => EditProfilePage(auth.user), register: RegisterPage, single: () => SinglePlayer(auth.user), levels: () => LevelSelect("offline", auth.user), ranked: () => LevelSelect("ranked", auth.user), offlineGameplay: () => SingleGameplay(currentLevel, "offline"), rankedGameplay: () => SingleGameplay(currentLevel, "ranked"), multiplayer: () => Multiplayer(auth.user), leaderboard: () => Leaderboard(auth.user), options: Options };
 
-/* ========================================
-   AVATAR PROCESSING
-======================================== */
+function bindMenuHoverPreview() {
+  const menu = document.querySelector(".menu-options");
+  const items = [...document.querySelectorAll(".menu-options .menu-item")];
+  if (!menu || !items.length) return;
+
+  const setActiveItem = item => {
+    items.forEach(button => button.classList.toggle("is-menu-active", button === item));
+  };
+
+  menu.addEventListener("pointermove", event => {
+    const hoveredItem = event.target.closest(".menu-item");
+    if (hoveredItem) return setActiveItem(hoveredItem);
+
+    const nearestItem = items.reduce((nearest, item) => {
+      const bounds = item.getBoundingClientRect();
+      const distance = Math.abs(event.clientY - (bounds.top + bounds.height / 2));
+      return !nearest || distance < nearest.distance ? { item, distance } : nearest;
+    }, null);
+
+    setActiveItem(nearestItem?.item ?? null);
+  });
+
+  menu.addEventListener("pointerleave", () => setActiveItem(null));
+}
 
 async function avatarFromFile(file) {
   if (!file?.size) return null;
@@ -86,10 +208,6 @@ async function avatarFromFile(file) {
   });
 }
 
-/* ========================================
-   AUTHENTICATION GUARD
-======================================== */
-
 function guard(target) {
   if (auth.user || !protectedPages.has(target)) return true;
 
@@ -104,10 +222,6 @@ function guard(target) {
 
   return false;
 }
-
-/* ========================================
-   PAGE RENDERING
-======================================== */
 
 function render(target) {
   destroySingleGame();
@@ -125,6 +239,8 @@ function render(target) {
   }
 
   app.innerHTML = renderers[target]();
+
+  if (target === "menu") bindMenuHoverPreview();
 
   if (target === "offlineGameplay" || target === "rankedGameplay") {
     mountSingleGame("phaser-game", currentLevel);
@@ -158,10 +274,6 @@ function render(target) {
 
   window.scrollTo(0, 0);
 }
-
-/* ========================================
-   URL MANAGEMENT
-======================================== */
 
 function pageFromLocation() {
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -206,7 +318,6 @@ function navigate(target, { replace = false, fromLocation = false } = {}) {
     if (!guard(target)) return;
   }
 
-  /* LEAVING MULTIPLAYER */
 
   if (currentPage === "multiplayer" && target !== "multiplayer") {
     if (currentRoomState?.status === "lobby" && socket?.connected && !fromLocation) {
@@ -230,10 +341,6 @@ function navigate(target, { replace = false, fromLocation = false } = {}) {
 
   render(target);
 }
-
-/* ========================================
-   AUTHENTICATION REDIRECT
-======================================== */
 
 function saveReturnPage() {
   sessionStorage.setItem("pmb-return-page", returnTo);
@@ -260,17 +367,9 @@ function redirectAfterLogin() {
   navigate(destination, { replace: true });
 }
 
-/* ========================================
-   UTILITIES
-======================================== */
-
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 }
-
-/* ========================================
-   GAME OPTIONS
-======================================== */
 
 function loadOptions() {
   const values = JSON.parse(localStorage.getItem("pmb-options") || '{"music":"70","sfx":"80","mute":false,"aimGuide":true,"quality":"high"}');
@@ -288,20 +387,41 @@ function loadOptions() {
     } else {
       element.value = value;
     }
+
+    if (element.type === "range") {
+      document.querySelector(`[data-option-value="${key}"]`)?.replaceChildren(`${value}%`);
+    }
   });
 }
 
-/* ========================================
-   MULTIPLAYER HELPERS
-======================================== */
-
 function setLobbyMessage(message) {
-  const node = document.getElementById("lobby-message");
+  void message;
+}
 
-  if (node) node.textContent = message;
+function markRoomInviteDeclined(userId) {
+  roomInviteSentUserIds.delete(userId);
+  roomInviteDeclinedUserIds.add(userId);
+
+  clearTimeout(roomInviteDeclineTimers.get(userId));
+
+  const timer = setTimeout(() => {
+    roomInviteDeclineTimers.delete(userId);
+    roomInviteDeclinedUserIds.delete(userId);
+
+    if (document.querySelector('[data-social-modal="invite"]')) {
+      renderInviteFriendsModal();
+    }
+  }, 2_000);
+
+  roomInviteDeclineTimers.set(userId, timer);
 }
 
 function resetRoomState() {
+  pendingRoomEntry = null;
+  roomInviteSentUserIds.clear();
+  roomInviteDeclinedUserIds.clear();
+  roomInviteDeclineTimers.forEach(timer => clearTimeout(timer));
+  roomInviteDeclineTimers.clear();
   roomCode = null;
   currentRoomState = null;
   pendingRoomAction = false;
@@ -343,7 +463,7 @@ function showMultiplayerHome(message = "Create a room or join your friends using
 }
 
 function setRoomButtonsDisabled(disabled) {
-  const buttons = document.querySelectorAll('[data-action="toggle-ready"], [data-action="start-match"], [data-action="leave-room"], [data-action="select-bro"], [data-action="random-bro"], [data-action="cycle-bro"], [data-action="create-room"], #join-room-form button');
+  const buttons = document.querySelectorAll('[data-action="toggle-ready"], [data-action="start-match"], [data-action="leave-room"], [data-action="open-invite"], [data-action="select-bro"], [data-action="random-bro"], [data-action="cycle-bro"], [data-action="create-room"], #join-room-form button');
 
   buttons.forEach(button => {
     if (disabled) {
@@ -391,10 +511,6 @@ function emitRoomAction(event, payload = {}) {
   return true;
 }
 
-/* ========================================
-   LEAVE ROOM
-======================================== */
-
 function requestLeaveRoom(destination = null) {
   if (currentRoomState?.status !== "lobby") return;
 
@@ -423,10 +539,6 @@ function requestLeaveRoom(destination = null) {
   }
 }
 
-/* ========================================
-   LEAVE MATCH
-======================================== */
-
 function requestLeaveMatch() {
   if (pendingLeave || pendingRoomAction) return;
 
@@ -444,10 +556,6 @@ function requestLeaveMatch() {
   }
 }
 
-/* ========================================
-   MULTIPLAYER ROOM RENDERING
-======================================== */
-
 function renderRoom(state) {
   if (currentPage !== "multiplayer" || !auth.user) return;
 
@@ -456,12 +564,12 @@ function renderRoom(state) {
   if (!me || me.connected === false || me.abandoned) return;
 
   endRoomAction();
+  pendingRoomEntry = null;
   clearRejoinMatch();
 
   roomCode = state.code;
   currentRoomState = state;
 
-  /* GAMEPLAY */
 
   if (state.status !== "lobby" && state.match) {
     pendingLeave = false;
@@ -474,7 +582,6 @@ function renderRoom(state) {
     return;
   }
 
-  /* WAITING LOBBY */
 
   const room = document.getElementById("room-state");
 
@@ -512,10 +619,6 @@ function renderRoom(state) {
   });
 }
 
-/* ========================================
-   SOCKET CONNECTION
-======================================== */
-
 function connectSocket() {
   if (socket) return socket;
 
@@ -529,7 +632,6 @@ function connectSocket() {
 
   gameplayController = new GameplayController(app, connection, auth.user.id);
 
-  /* CONNECT */
 
   connection.on("connect", () => {
     if (socket !== connection) return;
@@ -539,7 +641,6 @@ function connectSocket() {
     connection.emit("match:check-active");
   });
 
-  /* CONNECTION ERROR */
 
   connection.on("connect_error", () => {
     if (socket !== connection) return;
@@ -547,7 +648,6 @@ function connectSocket() {
     showMultiplayerHome("Unable to connect to multiplayer server.", false);
   });
 
-  /* DISCONNECT */
 
   connection.on("disconnect", () => {
     if (socket !== connection) return;
@@ -565,7 +665,6 @@ function connectSocket() {
     showMultiplayerHome(wasPlaying ? "Connection lost. Checking your previous match..." : "Disconnected from room.");
   });
 
-  /* ACTIVE MATCH */
 
   connection.on("match:active", ({ available, match }) => {
     if (socket !== connection) return;
@@ -642,6 +741,82 @@ function connectSocket() {
     `;
   });
 
+
+  connection.on("friends:updated", ({ friends: updatedFriends }) => {
+    if (socket !== connection) return;
+
+    friends = updatedFriends ?? [];
+
+    if (document.querySelector('[data-social-modal="invite"]')) {
+      friendSearchQuery = "";
+      friendSearchResults = [];
+      renderInviteFriendsModal();
+    }
+  });
+
+  connection.on("friend:request", ({ from }) => {
+    if (socket !== connection || !from?.id) return;
+
+    closeSocialModal("friend-request");
+    app.insertAdjacentHTML("beforeend", FriendRequestModal({ from }));
+  });
+
+  connection.on("friend:request-sent", ({ userId }) => {
+    if (socket !== connection) return;
+
+    friendSearchResults = friendSearchResults.map(player =>
+      player.id === userId ? { ...player, relationship: "outgoing" } : player
+    );
+
+    if (document.querySelector('[data-social-modal="invite"]')) renderInviteFriendsModal();
+  });
+
+  connection.on("friend:request-cancelled", ({ userId }) => {
+    if (socket !== connection) return;
+
+    friendSearchResults = friendSearchResults.map(player =>
+      player.id === userId ? { ...player, relationship: "none" } : player
+    );
+
+    if (document.querySelector('[data-social-modal="invite"]')) renderInviteFriendsModal();
+  });
+
+  connection.on("friend:declined", ({ userId }) => {
+    if (socket !== connection) return;
+
+    friendSearchResults = friendSearchResults.map(player =>
+      player.id === userId ? { ...player, relationship: "declined" } : player
+    );
+
+    if (document.querySelector('[data-social-modal="invite"]')) renderInviteFriendsModal();
+  });
+
+  connection.on("friend:accepted", async () => {
+    if (socket !== connection) return;
+
+    try {
+      await loadFriends();
+      if (document.querySelector('[data-social-modal="invite"]')) renderInviteFriendsModal();
+    } catch {
+      // The next open refreshes the pinned friend list.
+    }
+  });
+
+  connection.on("room:invited", ({ code, roomName, inviter }) => {
+    if (socket !== connection || !code || !inviter?.id) return;
+
+    closeSocialModal("room-invite");
+    app.insertAdjacentHTML("beforeend", RoomInviteModal({ code, roomName, inviter }));
+  });
+
+  connection.on("room:invite-declined", ({ code, userId }) => {
+    if (socket !== connection || code !== roomCode || !userId) return;
+
+    markRoomInviteDeclined(userId);
+
+    if (document.querySelector('[data-social-modal="invite"]')) renderInviteFriendsModal();
+  });
+
   connection.on("room:rejoined", ({ code }) => {
     if (socket !== connection) return;
 
@@ -656,7 +831,6 @@ function connectSocket() {
     showMultiplayerHome("The host removed you from the room.");
   });
 
-  /* REJOIN SUCCESS */
 
   connection.on("match:reconnected", ({ code }) => {
     if (socket !== connection) return;
@@ -671,9 +845,7 @@ function connectSocket() {
     console.log(`[Multiplayer] Rejoined ${code}`);
   });
 
-  /* ROOM ERROR */
 
-  /* FORFEIT SUCCESS */
 
   connection.on("match:forfeited", ({ code }) => {
     if (socket !== connection) return;
@@ -681,13 +853,14 @@ function connectSocket() {
     endRoomAction();
     setForfeitPending(false);
     clearRejoinMatch();
+    roomCode = null;
+    currentRoomState = null;
 
     setLobbyMessage("You have forfeited the match. You can start a new game.");
 
     console.log(`[Multiplayer] Forfeited ${code}`);
   });
 
-  /* HOST TRANSFERRED */
 
   connection.on("host:transferred", ({ hostId, username, displayName }) => {
     if (socket !== connection) return;
@@ -699,7 +872,6 @@ function connectSocket() {
     }
   });
 
-  /* CHARACTER TAKEOVER */
 
   connection.on("character:claimed", ({ newOwnerId, username, displayName, slot, controlledSlots }) => {
     if (socket !== connection) return;
@@ -718,6 +890,7 @@ function connectSocket() {
   connection.on("room:error", ({ message }) => {
     if (socket !== connection) return;
 
+    pendingRoomEntry = null;
     pendingLeave = false;
     pendingNavigation = null;
 
@@ -727,17 +900,23 @@ function connectSocket() {
 
     setLobbyMessage(message);
 
+    showRoomError(message);
+
+    document.querySelectorAll(".social-add.is-sending").forEach(button => {
+      button.disabled = false;
+      button.classList.remove("is-sending");
+      button.textContent = "ADD FRIEND";
+    });
+
     if (!currentRoomState) {
       connection.emit("match:check-active");
     }
   });
 
-  /* ROOM STATE */
 
   connection.on("room:created", renderRoom);
   connection.on("room:state", renderRoom);
 
-  /* LEAVE ROOM / MATCH */
 
   connection.on("room:left", ({ code, temporary }) => {
     if (socket !== connection || roomCode !== code) return;
@@ -753,7 +932,6 @@ function connectSocket() {
     }
   });
 
-  /* MATCH CLOSED */
 
   connection.on("match:closed", ({ code }) => {
     if (socket !== connection) return;
@@ -765,7 +943,6 @@ function connectSocket() {
     }
   });
 
-  /* MATCH STARTED */
 
   connection.on("match:started", () => {
     endRoomAction();
@@ -778,14 +955,12 @@ function connectSocket() {
   return connection;
 }
 
-/* ========================================
-   CREATE / JOIN ROOM
-======================================== */
-
 function requestRoomEntry(event, payload = {}) {
   if (currentRoomState || pendingRoomAction) return;
 
   if (!beginRoomAction()) return;
+
+  pendingRoomEntry = event;
 
   const connection = connectSocket();
 
@@ -802,13 +977,30 @@ function requestRoomEntry(event, payload = {}) {
   }
 }
 
-/* ========================================
-   CLICK EVENTS
-======================================== */
-
 app.addEventListener("click", event => {
+  if (event.target === document.querySelector(".options-modal-backdrop")) {
+    closeOptionsModal();
+    return;
+  }
+
+  if (event.target === document.querySelector(".mp-error-backdrop")) {
+    document.querySelector(".mp-error-backdrop")?.remove();
+    return;
+  }
+
   if (event.target === document.querySelector(".account-modal-backdrop")) {
     closeAccountModal();
+    return;
+  }
+
+  const socialBackdrop = event.target.closest(".social-backdrop");
+
+  if (socialBackdrop && event.target === socialBackdrop) {
+    const declineButton = socialBackdrop.querySelector('[data-accept="false"]');
+
+    if (declineButton) declineButton.click();
+    else socialBackdrop.remove();
+
     return;
   }
 
@@ -816,7 +1008,6 @@ app.addEventListener("click", event => {
   const levelButton = event.target.closest("[data-level]");
   const actionButton = event.target.closest("[data-action]");
 
-  /* PAGE NAVIGATION */
 
   if (pageButton) {
     const target = pageButton.dataset.page;
@@ -834,7 +1025,6 @@ app.addEventListener("click", event => {
     return navigate(target);
   }
 
-  /* LEVEL SELECTION */
 
   if (levelButton) {
     if (currentPage !== "levels" && currentPage !== "ranked") return;
@@ -848,7 +1038,6 @@ app.addEventListener("click", event => {
     return navigate(currentMode === "ranked" ? "rankedGameplay" : "offlineGameplay");
   }
 
-  /* ACTION HANDLING */
 
   if (!actionButton || actionButton.disabled) return;
 
@@ -875,6 +1064,18 @@ app.addEventListener("click", event => {
 
     case "open-account":
       openAccountModal();
+      break;
+
+    case "open-options":
+      openOptionsModal();
+      break;
+
+    case "close-options":
+      closeOptionsModal();
+      break;
+
+    case "close-room-error":
+      document.querySelector(".mp-error-backdrop")?.remove();
       break;
 
     case "edit-profile":
@@ -929,7 +1130,73 @@ app.addEventListener("click", event => {
       navigate(currentMode === "ranked" ? "rankedGameplay" : "offlineGameplay");
       break;
 
-    /* MULTIPLAYER */
+
+    case "open-invite":
+      openInviteFriends();
+      break;
+
+    case "close-invite":
+      closeSocialModal("invite");
+      break;
+
+    case "toggle-friends":
+      showFriends = !showFriends;
+      renderInviteFriendsModal();
+      break;
+
+    case "add-friend": {
+      const userId = actionButton.dataset.userId;
+
+      if (!userId || !socket?.connected) break;
+
+      socket.emit("friend:request", { userId });
+      actionButton.disabled = true;
+      actionButton.classList.add("is-sending");
+      actionButton.textContent = "SENDING...";
+      break;
+    }
+
+    case "accept-friend":
+    case "respond-friend": {
+      const userId = actionButton.dataset.userId;
+      const accept = action === "accept-friend" || actionButton.dataset.accept === "true";
+
+      if (!userId || !socket?.connected) break;
+
+      socket.emit("friend:respond", { userId, accept });
+      closeSocialModal("friend-request");
+      break;
+    }
+
+    case "invite-user": {
+      const userId = actionButton.dataset.userId;
+
+      if (!userId || !socket?.connected || !roomCode) break;
+
+      socket.emit("room:invite", { code: roomCode, userId });
+      clearTimeout(roomInviteDeclineTimers.get(userId));
+      roomInviteDeclineTimers.delete(userId);
+      roomInviteDeclinedUserIds.delete(userId);
+      roomInviteSentUserIds.add(userId);
+      renderInviteFriendsModal();
+      break;
+    }
+
+    case "respond-room-invite": {
+      const code = actionButton.dataset.code;
+      const accept = actionButton.dataset.accept === "true";
+
+      if (!code || !socket?.connected) break;
+
+      socket.emit("room:invite-response", { code, accept });
+      closeSocialModal("room-invite");
+
+      if (accept && currentPage !== "multiplayer") {
+        navigate("multiplayer");
+      }
+
+      break;
+    }
 
     case "create-room":
       requestRoomEntry("room:create");
@@ -1043,7 +1310,7 @@ app.addEventListener("click", event => {
 
       const bro = Number(actionButton.dataset.bro);
 
-      if (![1, 2, 3].includes(bro)) break;
+      if (!MULTIPLAYER_BRO_IDS.includes(bro)) break;
 
       emitRoomAction("player:select-bro", { code: roomCode, bro });
 
@@ -1055,7 +1322,7 @@ app.addEventListener("click", event => {
 
       const mine = currentRoomState.players.find(player => player.id === auth.user?.id);
       const taken = new Set(currentRoomState.players.filter(player => player.id !== mine?.id).map(player => player.bro ?? player.slot));
-      const available = [1, 2, 3].filter(bro => !taken.has(bro));
+      const available = MULTIPLAYER_BRO_IDS.filter(bro => !taken.has(bro));
 
       if (available.length < 2) break;
 
@@ -1075,7 +1342,7 @@ app.addEventListener("click", event => {
       if (!mine || ![-1, 1].includes(direction)) break;
 
       const taken = new Set(currentRoomState.players.filter(player => player.id !== mine.id).map(player => player.bro ?? player.slot));
-      const choices = [1, 2, 3].filter(bro => !taken.has(bro));
+      const choices = MULTIPLAYER_BRO_IDS.filter(bro => !taken.has(bro));
       const current = mine.bro ?? mine.slot;
       const index = choices.indexOf(current);
 
@@ -1120,10 +1387,6 @@ app.addEventListener("click", event => {
   }
 });
 
-/* ========================================
-   WAITING LOBBY KEYBOARD CONTROLS
-======================================== */
-
 document.addEventListener("keydown", event => {
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
   if (currentPage !== "multiplayer" || currentRoomState?.status !== "lobby") return;
@@ -1157,9 +1420,22 @@ document.addEventListener("keydown", event => {
   }
 });
 
-/* ========================================
-   FORM EVENTS
-======================================== */
+app.addEventListener("input", event => {
+  const input = event.target;
+
+  if (input instanceof HTMLInputElement && input.matches('#options-form input[type="range"]')) {
+    document.querySelector(`[data-option-value="${input.name}"]`)?.replaceChildren(`${input.value}%`);
+    return;
+  }
+
+  if (!(input instanceof HTMLInputElement) || input.name !== "username" || input.closest("#friend-search-form") === null) return;
+
+  clearTimeout(friendSearchTimer);
+
+  friendSearchTimer = setTimeout(() => {
+    searchFriends(input.value).catch(error => setLobbyMessage(error.message.replaceAll("_", " ")));
+  }, 180);
+});
 
 app.addEventListener("change", async event => {
   const input = event.target;
@@ -1190,7 +1466,14 @@ app.addEventListener("submit", async event => {
   const form = event.target;
 
   try {
-    /* LOGIN */
+
+    if (form.id === "friend-search-form") {
+      const username = String(new FormData(form).get("username") || "").trim();
+
+      await searchFriends(username);
+      return;
+    }
+
 
     if (form.id === "auth-form") {
       await auth.login(Object.fromEntries(new FormData(form)));
@@ -1198,7 +1481,6 @@ app.addEventListener("submit", async event => {
       redirectAfterLogin();
     }
 
-    /* REGISTER */
 
     if (form.id === "register-form") {
       const payload = Object.fromEntries(new FormData(form));
@@ -1211,7 +1493,6 @@ app.addEventListener("submit", async event => {
       redirectAfterLogin();
     }
 
-    /* UPDATE PROFILE */
 
     if (form.id === "profile-form") {
       const data = new FormData(form);
@@ -1228,13 +1509,15 @@ app.addEventListener("submit", async event => {
       else navigate("profile");
     }
 
-    /* JOIN ROOM */
 
     if (form.id === "join-room-form") {
       const code = String(new FormData(form).get("roomCode") || "").trim().toUpperCase();
 
       if (!code) {
-        setLobbyMessage("Please enter a valid room code.");
+        const message = "Please enter a valid room code.";
+
+        setLobbyMessage(message);
+        showRoomError(message);
 
         return;
       }
@@ -1242,7 +1525,6 @@ app.addEventListener("submit", async event => {
       requestRoomEntry("room:join", { code });
     }
 
-    /* SAVE OPTIONS */
 
     if (form.id === "options-form") {
       const data = Object.fromEntries(new FormData(form));
@@ -1251,6 +1533,17 @@ app.addEventListener("submit", async event => {
       data.aimGuide = form.elements.aimGuide.checked;
 
       localStorage.setItem("pmb-options", JSON.stringify(data));
+
+      const saveButton = form.querySelector(".op-save");
+
+      if (saveButton) {
+        saveButton.classList.add("is-saved");
+
+        setTimeout(() => {
+          if (!saveButton.isConnected) return;
+          saveButton.classList.remove("is-saved");
+        }, 1100);
+      }
     }
 
   } catch (error) {
@@ -1259,10 +1552,6 @@ app.addEventListener("submit", async event => {
     message?.replaceChildren(error.message.replaceAll("_", " "));
   }
 });
-
-/* ========================================
-   SINGLE PLAYER GAME RESULT
-======================================== */
 
 window.addEventListener("pmb:game-end", ({ detail }) => {
   if (currentPage !== "offlineGameplay" && currentPage !== "rankedGameplay") return;
@@ -1275,7 +1564,7 @@ window.addEventListener("pmb:game-end", ({ detail }) => {
 
   overlay.innerHTML = `
     <section class="sp-result-panel">
-      <span class="sp-result-eyebrow">${currentMode === "ranked" ? "RANKED RUN" : "OFFLINE RUN"} / LEVEL ${String(detail.levelId).padStart(2, "0")}</span>
+      <span class="sp-result-eyebrow">LEVEL ${String(detail.levelId).padStart(2, "0")}</span>
       <h2 class="${detail.victory ? "sp-result-victory" : "sp-result-defeat"}">${detail.victory ? "LEVEL COMPLETE!" : "LEVEL OVER"}</h2>
       <p class="sp-result-subtitle">${detail.reason}</p>
 
@@ -1289,7 +1578,7 @@ window.addEventListener("pmb:game-end", ({ detail }) => {
         <div><span>BALLS REMAINING</span><strong>${detail.attemptsRemaining}</strong></div>
       </div>
 
-      <div class="sp-result-total"><span>RUN SCORE</span><strong>${detail.score.toLocaleString()} PTS</strong></div>
+      <div class="sp-result-total"><span>TOTAL SCORE</span><strong>${detail.score.toLocaleString()} PTS</strong></div>
 
       <div class="sp-result-actions">
         <button type="button" class="sp-result-button" data-action="restart-game" title="Replay level">
@@ -1309,19 +1598,11 @@ window.addEventListener("pmb:game-end", ({ detail }) => {
   `;
 });
 
-/* ========================================
-   PREVENT IMAGE DRAGGING
-======================================== */
-
 document.addEventListener("dragstart", event => {
   if (event.target.closest("img")) {
     event.preventDefault();
   }
 });
-
-/* ========================================
-   BROWSER NAVIGATION
-======================================== */
 
 window.addEventListener("popstate", () => {
   const target = pageFromLocation();
@@ -1329,19 +1610,11 @@ window.addEventListener("popstate", () => {
   navigate(target || "menu", { fromLocation: true, replace: !target });
 });
 
-/* ========================================
-   INITIALIZE APPLICATION
-======================================== */
-
 auth.restore().finally(() => {
   const target = pageFromLocation();
 
   navigate(target || "menu", { fromLocation: true, replace: !target });
 });
-
-/* ========================================
-   FAVICON
-======================================== */
 
 function setupFavicon() {
   const image = new Image();

@@ -25,7 +25,6 @@ export class GameplayController {
         this.registerEvents();
     }
 
-    /* Socket Events */
 
     listen(event, handler) {
         this.socket.on(event, handler);
@@ -65,7 +64,6 @@ export class GameplayController {
         });
     }
 
-    /* Render Gameplay */
 
     render(state) {
         if (!state?.match) return;
@@ -93,7 +91,6 @@ export class GameplayController {
         this.updateOverlay();
     }
 
-    /* Mount Level */
 
     mountLevel(key) {
         destroyMultiplayerGame();
@@ -145,7 +142,6 @@ export class GameplayController {
             levelId: match.currentLevelId,
             state: this.state,
 
-            /* Scene Ready */
 
             onSceneReady: scene => {
                 if (this.levelKey !== key || this.options !== options) return;
@@ -156,7 +152,6 @@ export class GameplayController {
                 this.updateOverlay();
             },
 
-            /* Swish Completed */
 
             onSwishComplete: scene => {
                 if (this.levelKey !== key || this.options !== options) return;
@@ -175,7 +170,6 @@ export class GameplayController {
         window.scrollTo(0, 0);
     }
 
-    /* Snapshot */
 
     applySnapshot(snapshot) {
         if (!this.state || !snapshot || !this.options) return;
@@ -208,7 +202,6 @@ export class GameplayController {
         this.updateOverlay();
     }
 
-    /* Update HUD */
 
     updateHud() {
         if (!this.state?.match) return;
@@ -291,7 +284,6 @@ export class GameplayController {
         }
     }
 
-    /* Swish Overlay Guard */
 
     shouldWaitForSwish(match) {
         if (!match) return false;
@@ -300,15 +292,12 @@ export class GameplayController {
 
         if (!levelEnded) return false;
 
-        /* Wait for authoritative level result */
 
         if (!match.levelResult) return true;
 
-        /* Losing a level does not require Swish */
 
         if (!match.levelResult.victory) return false;
 
-        /* Winning a level must wait for animation */
 
         return !this.sceneReady || !this.swishCompleted;
     }
@@ -324,7 +313,6 @@ export class GameplayController {
         this.overlayKey = null;
     }
 
-    /* Result Overlay */
 
     updateOverlay() {
         const overlay = document.getElementById("mg-overlay");
@@ -333,7 +321,6 @@ export class GameplayController {
 
         if (!overlay || !match) return;
 
-        /* Block Popup Until Swish Completes */
 
         if (state.status !== "paused" && this.shouldWaitForSwish(match)) {
             this.hideOverlay();
@@ -360,9 +347,7 @@ export class GameplayController {
         overlay.hidden = !content;
     }
 
-    /* Next Map */
 
-    /* Next Map */
 
     nextMap() {
         const match = this.state?.match;
@@ -371,7 +356,6 @@ export class GameplayController {
         if (this.state.hostId !== this.userId) return;
         if (this.state.status !== "playing" || match?.phase !== "level_summary") return;
 
-        /* Prevent Early Level Transition */
 
         if (this.shouldWaitForSwish(match)) return;
 
@@ -386,7 +370,6 @@ export class GameplayController {
         });
     }
 
-    /* Network Message */
 
     showNetworkMessage(message) {
         const node = document.getElementById("mg-network-status");
@@ -429,7 +412,6 @@ export class GameplayController {
         this.takeoverNoticeTimer = setTimeout(() => { modal.hidden = true; }, 4000);
     }
 
-    /* Cleanup */
 
     destroy() {
         clearInterval(this.reconnectCountdownTimer);

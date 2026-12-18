@@ -6,12 +6,6 @@ let game = null;
 let resizeObserver = null;
 let resizeFrame = null;
 
-/**
- * Phaser's FIT mode recalculates on window resize, but the multiplayer board
- * can also change size when the surrounding grid/sidebar changes. Observe the
- * actual parent so every player sees the largest 16:9 board that fits in the
- * available space.
- */
 function watchGameSize(parent) {
   const element = typeof parent === "string" ? document.getElementById(parent) : parent;
 
@@ -82,13 +76,11 @@ export function mountMultiplayerGame(parent, options) {
   return game;
 }
 
-/* Get Scene */
 
 export function getMultiplayerScene() {
   return game?.scene.getScene("MultiplayerScene") ?? null;
 }
 
-/* Destroy */
 
 export function destroyMultiplayerGame() {
   resizeObserver?.disconnect();

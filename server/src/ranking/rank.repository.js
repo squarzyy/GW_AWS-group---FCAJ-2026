@@ -7,7 +7,6 @@ export async function createRankRepository(database) {
   await rooms.createIndex({ status: 1, "match.phase": 1 });
   await rooms.createIndex({ "match.finalResult.players.id": 1 });
 
-  /* Multiplayer Statistics */
 
   async function getStatistics() {
     return rooms.aggregate([
@@ -37,7 +36,6 @@ export async function createRankRepository(database) {
         }
       },
 
-      /* Prevent Duplicate Match Points */
 
       {
         $group: {
@@ -52,7 +50,6 @@ export async function createRankRepository(database) {
         }
       },
 
-      /* Rank Points Per Match */
 
       {
         $addFields: {
@@ -65,7 +62,6 @@ export async function createRankRepository(database) {
         }
       },
 
-      /* Aggregate Player Statistics */
 
       {
         $group: {
@@ -92,7 +88,6 @@ export async function createRankRepository(database) {
     ]).toArray();
   }
 
-  /* Player Ranking */
 
   async function getRankings() {
     const statistics = await getStatistics();
@@ -147,7 +142,6 @@ export async function createRankRepository(database) {
     );
   }
 
-  /* Leaderboard */
 
   async function getLeaderboard(limit = 100) {
     const rows = await getRankings();
@@ -161,7 +155,6 @@ export async function createRankRepository(database) {
       }));
   }
 
-  /* Individual Player Statistics */
 
   async function getPlayerRank(userId) {
     const rows = await getRankings();

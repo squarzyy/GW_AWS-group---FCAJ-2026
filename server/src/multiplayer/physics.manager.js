@@ -15,11 +15,16 @@ const WALL_SIZE = 64;
 
 const FIXED_DELTA = 1000 / 60;
 const STUCK_DURATION = 3_000;
+const STUCK_DELAY = 1_500;
 const STUCK_SPEED = 1.5;
 
 const DIRECTIONS = ["front", "left", "right"];
 
-/* Multiplayer Physics */
+function normalizeThrowAngle(angle) {
+  const radians = Math.abs(angle) > Math.PI * 2 ? angle * Math.PI / 180 : angle;
+  return ((radians + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+}
+
 
 export class PhysicsManager {
   constructor(level) {
@@ -42,9 +47,9 @@ export class PhysicsManager {
     this.pendingGround = false;
     this.pendingBasket = false;
     this.pendingCatch = null;
+    this.pendingRimHits = 0;
+    this.pendingObstacleHits = 0;
     this.pendingStars = new Set();
-    // A Bro cannot immediately catch their own throw. Once the ball has
-    // bounced from a level object, however, it becomes a catchable rebound.
     this.hasRebounded = false;
     this.stuckSurface = false;
     this.stuckElapsed = 0;
@@ -62,10 +67,6 @@ export class PhysicsManager {
 
     this.holdBall(0);
   }
-
-  /* ======================================
-     WORLD
-  ====================================== */
 
   buildWorld() {
     this.buildBoundaries();
@@ -103,19 +104,19 @@ export class PhysicsManager {
   }
 
   buildPlatforms() {
-    const bodies = this.level.platforms.map(platform =>
+    this.platformBodies = this.level.platforms.map(platform =>
       Bodies.rectangle(platform.x, platform.y, platform.width, platform.height, { isStatic: true, friction: 0.8, label: "platform" })
     );
 
-    Composite.add(this.world, bodies);
+    Composite.add(this.world, this.platformBodies);
   }
 
   buildObstacles() {
-    const bodies = this.level.obstacles.map(obstacle =>
+    this.obstacleBodies = this.level.obstacles.map(obstacle =>
       Bodies.rectangle(obstacle.x, obstacle.y, obstacle.width, obstacle.height, { isStatic: true, friction: 0.6, restitution: 0.3, label: obstacle.type })
     );
 
-    Composite.add(this.world, bodies);
+    Composite.add(this.world, this.obstacleBodies);
   }
 
   buildBasketSensor() {
@@ -150,10 +151,6 @@ export class PhysicsManager {
     Composite.add(this.world, [this.leftRim, this.rightRim, this.backboard, this.basketSensor]);
   }
 
-  /* ======================================
-     PLAYERS
-  ====================================== */
-
   buildPlayers() {
     this.players = this.level.players.map((player, index) => {
       const width = player.physicsWidth ?? DEFAULT_PLAYER_WIDTH;
@@ -174,10 +171,6 @@ export class PhysicsManager {
       };
     });
   }
-
-  /* ======================================
-     BALL
-  ====================================== */
 
   buildBall() {
     const player = this.players[0];
@@ -218,6 +211,8 @@ export class PhysicsManager {
     this.pendingCatch = null;
     this.pendingGround = false;
     this.pendingBasket = false;
+    this.pendingRimHits = 0;
+    this.pendingObstacleHits = 0;
     this.pendingStars.clear();
     this.hasRebounded = false;
     this.stuckSurface = false;
@@ -228,10 +223,6 @@ export class PhysicsManager {
 
     return true;
   }
-
-  /* ======================================
-     CHARACTER DIRECTION
-  ====================================== */
 
   setDirection(playerIndex, direction) {
     if (this.destroyed || this.paused || this.inFlight) return false;
@@ -252,10 +243,6 @@ export class PhysicsManager {
     return true;
   }
 
-  /* ======================================
-     THROW
-  ====================================== */
-
   throwBall({ playerIndex, angle, power }) {
     if (this.destroyed || this.paused || this.inFlight) {
       throw new Error("Ball is not available.");
@@ -269,11 +256,12 @@ export class PhysicsManager {
       throw new Error("Invalid throw data.");
     }
 
-    if (angle < -Math.PI || angle > Math.PI || power < 0 || power > 1) {
-      throw new Error("Invalid angle or power.");
+    if (power < 0 || power > 1) {
+      throw new Error("Invalid throw power.");
     }
 
-    const direction = { x: Math.cos(angle), y: Math.sin(angle) };
+    const normalizedAngle = normalizeThrowAngle(angle);
+    const direction = { x: Math.cos(normalizedAngle), y: Math.sin(normalizedAngle) };
     const speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * power;
 
     const facing = direction.x < -0.1 ? "left" : direction.x > 0.1 ? "right" : "front";
@@ -283,6 +271,8 @@ export class PhysicsManager {
     this.pendingGround = false;
     this.pendingBasket = false;
     this.pendingCatch = null;
+    this.pendingRimHits = 0;
+    this.pendingObstacleHits = 0;
     this.pendingStars.clear();
     this.hasRebounded = false;
 
@@ -300,17 +290,13 @@ export class PhysicsManager {
 
     return {
       playerIndex,
-      angle,
+      angle: normalizedAngle,
       power,
       direction,
       speed,
       facing
     };
   }
-
-  /* ======================================
-     COLLISIONS
-  ====================================== */
 
   handleCollision(event) {
     if (!this.inFlight || this.destroyed) return;
@@ -323,7 +309,6 @@ export class PhysicsManager {
 
       if (!otherBody) continue;
 
-      /* Basket sensor — any contact scores, including bank shots. */
 
       if (otherBody === this.basketSensor) {
         const body = this.ball;
@@ -336,24 +321,34 @@ export class PhysicsManager {
         continue;
       }
 
-      /* Ground */
 
       if (otherBody === this.ground) {
         this.pendingGround = true;
         continue;
       }
 
-      // Rebounds from any solid surface — including a court wall — can be
-      // caught by the Bro who threw the ball as well as by the other Bros.
+      if (otherBody.label === "boundary") {
+        this.pendingObstacleHits += 1;
+        this.hasRebounded = true;
+        continue;
+      }
+
+      if (otherBody === this.leftRim || otherBody === this.rightRim) {
+        this.pendingRimHits += 1;
+        continue;
+      }
+
+      if (this.obstacleBodies?.includes(otherBody) || this.platformBodies?.includes(otherBody)) {
+        this.pendingObstacleHits += 1;
+      }
+
       if (otherBody.isStatic && !otherBody.isSensor) {
         this.hasRebounded = true;
       }
 
-      /* Any other Bro can catch. The thrower can recover a rebound or a ball
-         that has arced back down into their catch area. */
 
       const receiverIndex = this.players.findIndex((player, index) =>
-        (index !== this.turnIndex || this.hasRebounded || this.ball.velocity.y > 0) && otherBody === player.catchBody
+        (index !== this.turnIndex || this.hasRebounded) && otherBody === player.catchBody
       );
 
       if (receiverIndex !== -1) {
@@ -361,7 +356,6 @@ export class PhysicsManager {
         continue;
       }
 
-      /* Star */
 
       const star = this.starManager.findByBody(otherBody);
 
@@ -370,10 +364,6 @@ export class PhysicsManager {
       }
     }
   }
-
-  /* ======================================
-     PHYSICS LOOP
-  ====================================== */
 
   step() {
     if (this.paused || this.destroyed || !this.inFlight) return [];
@@ -384,8 +374,16 @@ export class PhysicsManager {
 
     Engine.update(this.engine, FIXED_DELTA);
 
-    // A sensor contact wins over a catch or ground contact reported in the
-    // same physics step. The route to the hoop does not matter.
+    while (this.pendingRimHits > 0) {
+      this.pendingRimHits -= 1;
+      results.push({ type: "RIM_HIT" });
+    }
+
+    while (this.pendingObstacleHits > 0) {
+      this.pendingObstacleHits -= 1;
+      results.push({ type: "OBSTACLE_HIT" });
+    }
+
     if (this.pendingBasket) {
       this.pendingBasket = false;
       this.stopBall();
@@ -409,12 +407,12 @@ export class PhysicsManager {
     if (restingOnObject && this.ball.speed <= STUCK_SPEED) {
       this.stuckElapsed += FIXED_DELTA;
 
-      if (!this.stuckAnnounced) {
+      if (!this.stuckAnnounced && this.stuckElapsed >= STUCK_DELAY) {
         this.stuckAnnounced = true;
         results.push({ type: "BALL_STUCK", x: this.ball.position.x, y: this.ball.position.y, duration: STUCK_DURATION });
       }
 
-      if (this.stuckElapsed >= STUCK_DURATION) {
+      if (this.stuckElapsed >= STUCK_DELAY + STUCK_DURATION) {
         results.push({ type: "BALL_LOST", reason: "BALL STUCK", x: this.ball.position.x, y: this.ball.position.y });
         this.stopBall();
         return results;
@@ -429,7 +427,6 @@ export class PhysicsManager {
       this.stuckAnnounced = false;
     }
 
-    /* Collect Stars */
 
     for (const starId of this.pendingStars) {
       const star = this.starManager.collect(starId, this.turnIndex);
@@ -444,7 +441,6 @@ export class PhysicsManager {
 
     this.pendingStars.clear();
 
-    /* Catch Ball */
 
     if (this.pendingCatch !== null) {
       const previousPlayer = this.turnIndex;
@@ -461,7 +457,6 @@ export class PhysicsManager {
       return results;
     }
 
-    /* Ground Collision — catches take priority when both happen in one step. */
 
     if (this.pendingGround) {
       this.pendingGround = false;
@@ -484,10 +479,6 @@ export class PhysicsManager {
     return results;
   }
 
-  /* ======================================
-     RESET / STOP
-  ====================================== */
-
   stopBall() {
     this.inFlight = false;
 
@@ -498,6 +489,8 @@ export class PhysicsManager {
     this.pendingGround = false;
     this.pendingBasket = false;
     this.pendingCatch = null;
+    this.pendingRimHits = 0;
+    this.pendingObstacleHits = 0;
     this.pendingStars.clear();
 
     this.stuckSurface = false;
@@ -515,10 +508,6 @@ export class PhysicsManager {
     this.holdBall(0);
   }
 
-  /* ======================================
-     PAUSE / RESUME
-  ====================================== */
-
   pause() {
     this.paused = true;
   }
@@ -526,10 +515,6 @@ export class PhysicsManager {
   resume() {
     this.paused = false;
   }
-
-  /* ======================================
-     NETWORK STATE
-  ====================================== */
 
   getBallState() {
     return {
@@ -564,10 +549,6 @@ export class PhysicsManager {
       starsCollected: this.starManager.getCollectedCount()
     };
   }
-
-  /* ======================================
-     CLEANUP
-  ====================================== */
 
   destroy() {
     if (this.destroyed) return;

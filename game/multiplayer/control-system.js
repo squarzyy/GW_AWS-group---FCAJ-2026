@@ -30,7 +30,6 @@ export class ControlSystem {
     return this.getControlledIndexes().includes(index);
   }
 
-  /* Permission */
 
   canControl() {
     const scene = this.scene;
@@ -51,7 +50,6 @@ export class ControlSystem {
     return true;
   }
 
-  /* Update */
 
   update() {
     const allowed = this.canControl();
@@ -67,7 +65,6 @@ export class ControlSystem {
     }
   }
 
-  /* Cleanup */
 
   destroy() {
     this.enabled = false;

@@ -14,7 +14,6 @@ export function getActiveMatch() {
     return activeMatch && (activeMatch.persistentRejoin || performance.now() < expiresAt) ? activeMatch : null;
 }
 
-/* REJOIN CARD */
 
 export function RejoinMatch(match, userId) {
     return `
@@ -67,7 +66,7 @@ export function RejoinMatch(match, userId) {
       <div class="rj-squad">
 
         ${(match.players || []).map(player => `
-          <div class="rj-player ${player.connected ? "" : "rj-player-offline"}">
+          <div class="rj-player rj-bro-${Number(player.bro ?? player.slot)} ${player.connected ? "" : "rj-player-offline"}">
 
             <img src="${characterPath}character_${Number(player.slot)}_front_idle.png" alt="" draggable="false">
 
@@ -119,7 +118,6 @@ export function RejoinMatch(match, userId) {
   `;
 }
 
-/* COUNTDOWN */
 
 function stopCountdown() {
     if (countdown !== null) clearInterval(countdown);
@@ -127,7 +125,6 @@ function stopCountdown() {
     countdown = null;
 }
 
-/* BUTTON STATES */
 
 function updateButtons() {
     // Creating or joining another room explicitly forfeits the old match.
@@ -164,7 +161,6 @@ function updateButtons() {
     }
 }
 
-/* REJOIN PENDING */
 
 export function setRejoinPending(value) {
     pending = Boolean(value);
@@ -172,7 +168,6 @@ export function setRejoinPending(value) {
     updateButtons();
 }
 
-/* FORFEIT PENDING */
 
 export function setForfeitPending(value) {
     forfeiting = Boolean(value);
@@ -180,7 +175,6 @@ export function setForfeitPending(value) {
     updateButtons();
 }
 
-/* CLEAR MATCH */
 
 export function clearRejoinMatch() {
     stopCountdown();
@@ -195,7 +189,6 @@ export function clearRejoinMatch() {
     updateButtons();
 }
 
-/* RENDER MATCH */
 
 export function renderRejoinMatch(match, userId, onExpire) {
     stopCountdown();
@@ -228,7 +221,6 @@ export function renderRejoinMatch(match, userId, onExpire) {
 
     updateButtons();
 
-    /* LIVE COUNTDOWN */
 
     function tick() {
         const remaining = Math.max(0, expiresAt - performance.now());

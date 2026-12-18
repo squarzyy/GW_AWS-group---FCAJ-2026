@@ -29,7 +29,6 @@ export class ThrowingSystem {
         scene.input.on("pointerup", this.onPointerUp);
     }
 
-    /* Charging */
 
     startCharge(pointer) {
         const scene = this.scene;
@@ -60,7 +59,6 @@ export class ThrowingSystem {
         return MIN_SPEED + (MAX_SPEED - MIN_SPEED) * power;
     }
 
-    /* Throw */
 
     releaseThrow(pointer) {
         if (!this.charging || pointer.button !== 0) return;
@@ -92,7 +90,6 @@ export class ThrowingSystem {
         scene.ballSystem?.startFlight();
     }
 
-    /* Power Bar */
 
     drawPowerBar(player) {
         if (!player) return;
@@ -126,13 +123,10 @@ export class ThrowingSystem {
             .setVisible(true);
     }
 
-    /* Update */
 
     update() {
         if (!this.charging) return;
 
-        // One full power sweep is up then back down. Holding beyond that is
-        // treated as cancelling the shot in every game mode.
         if (this.scene.time.now - this.chargeStart >= POWER_DURATION * 2) {
             this.cancelCharge();
             return;
@@ -171,7 +165,6 @@ export class ThrowingSystem {
         this.aimingSystem.unlock();
     }
 
-    /* Cleanup */
 
     destroy() {
         this.scene.input?.off("pointerdown", this.onPointerDown);

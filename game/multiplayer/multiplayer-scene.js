@@ -19,7 +19,6 @@ export class MultiplayerScene extends Phaser.Scene {
     this.options = options;
   }
 
-  /* Create */
 
   preload() {
     preloadLevel(this, this.level);
@@ -48,7 +47,6 @@ export class MultiplayerScene extends Phaser.Scene {
     this.hoop = map.hoop;
     this.ball = map.ball;
 
-    /* Systems */
 
     this.controlSystem = new ControlSystem(this, this.options.userId);
     this.aimingSystem = new AimingSystem(this);
@@ -65,7 +63,6 @@ export class MultiplayerScene extends Phaser.Scene {
 
     this.applyRoomState(this.options.state);
 
-    /* Cleanup */
 
     this.events.once("shutdown", () => {
       this.swishTimer?.remove(false);
@@ -89,7 +86,6 @@ export class MultiplayerScene extends Phaser.Scene {
     this.options.onSceneReady?.(this);
   }
 
-  /* Apply Server State */
 
   applyRoomState(state) {
     if (!state?.match || !this.controlSystem) return;
@@ -111,13 +107,11 @@ export class MultiplayerScene extends Phaser.Scene {
     this.starsCollected = match.starsCollected ?? 0;
     this.score = match.liveScore ?? 0;
 
-    /* Direction Sync */
 
     for (const data of match.directions || []) {
       this.characterSystem.setRemoteDirection(data.playerIndex, data.direction);
     }
 
-    /* Ball State */
 
     if (match.ball?.state === "held" && (turnChanged || ballChanged)) {
       this.ballSystem.holdBall(this.turn);
@@ -137,17 +131,14 @@ export class MultiplayerScene extends Phaser.Scene {
       this.ballSystem.turnText.setText(this.getDisplayNameForPosition(this.turn));
     }
 
-    /* Stars */
 
     this.starSystem.setState(match.stars || []);
 
-    /* Timer */
 
     if (Number.isFinite(match.remainingTime)) {
       this.syncSystem.updateTimer(match.remainingTime);
     }
 
-    /* Match Status */
 
     const isPlaying = state.status === "playing" && match.phase === "playing";
 
@@ -173,7 +164,6 @@ export class MultiplayerScene extends Phaser.Scene {
       this.ball.setVisible(false);
     }
 
-    /* Server-confirmed Swish */
 
     if (this.finished && this.scored && !this.swishPlayed) {
       const levelScore = match.levelResult?.score?.totalScore ?? 0;
@@ -185,7 +175,6 @@ export class MultiplayerScene extends Phaser.Scene {
     this.updateHud();
   }
 
-  /* Display name for the player currently assigned to a court position. */
 
   getDisplayNameForPosition(playerIndex) {
     const players = this.controlSystem?.state?.players ?? this.options.state?.players ?? [];
@@ -193,15 +182,11 @@ export class MultiplayerScene extends Phaser.Scene {
       !player.abandoned && (player.controlledSlots ?? [player.slot]).includes(playerIndex + 1)
     );
 
-    // A legacy room may not yet have displayName on every saved player. Use
-    // that player's username as the transitional fallback, never a fixed Bro
-    // label, so the label still follows ownership after a takeover.
     if (owner?.id === this.options.userId) return "YOU";
 
     return owner?.displayName || owner?.username || `BRO ${this.players[playerIndex]?.characterId ?? playerIndex + 1}`;
   }
 
-  /* Multiplayer Swish Effect */
 
   playServerSwish(score) {
     if (this.swishPlayed || !this.basketSystem) return;
@@ -212,7 +197,6 @@ export class MultiplayerScene extends Phaser.Scene {
     this.swishPlaying = true;
     this.scored = true;
 
-    /* Disable Controls */
 
     this.aimingSystem.setEnabled(false);
 
@@ -223,7 +207,6 @@ export class MultiplayerScene extends Phaser.Scene {
 
     this.syncSystem.clearRemoteAim();
 
-    /* Hide Original Ball */
 
     this.characterSystem.holdingBall.setVisible(false);
 
@@ -235,12 +218,10 @@ export class MultiplayerScene extends Phaser.Scene {
     this.ball.setStatic(true);
     this.ball.setVisible(false);
 
-    /* Play Original Single Player Effect */
 
     this.basketSystem.completed = true;
     this.basketSystem.playSwishEffect(score);
 
-    /* Wait Before Showing Level Result */
 
     this.swishTimer = this.time.delayedCall(1500, () => {
       this.swishPlaying = false;
@@ -250,7 +231,6 @@ export class MultiplayerScene extends Phaser.Scene {
     });
   }
 
-  /* Game Loop */
 
   update(time, delta) {
     if (this.finished || !this.ball) return;
@@ -272,7 +252,6 @@ export class MultiplayerScene extends Phaser.Scene {
     }
   }
 
-  /* Miss Effect */
 
   showMissEffect(x, y, reason = "MISSED") {
     const safeX = Math.max(120, Math.min(this.level.width - 120, x));
@@ -313,7 +292,6 @@ export class MultiplayerScene extends Phaser.Scene {
     this.tweens.add({ targets: text, y: y - 160, alpha: 0, duration: 850, ease: "Quad.easeOut", onComplete: () => text.destroy() });
   }
 
-  /* HUD */
 
   updateHud() {
     const attempts = document.getElementById("attempts");

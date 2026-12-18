@@ -1,4 +1,5 @@
 const AIM_INTERVAL = 80;
+import { playGameSound } from "../systems/game-sound.js";
 
 export class NetworkSystem {
   constructor(scene, socket, roomCode) {
@@ -13,7 +14,6 @@ export class NetworkSystem {
     this.registerEvents();
   }
 
-  /* Listeners */
 
   listen(event, handler) {
     this.socket.on(event, handler);
@@ -81,6 +81,26 @@ export class NetworkSystem {
       if (data.code !== this.roomCode || data.currentLevel !== match?.currentLevel) return;
 
       this.scene.showMissEffect(data.x, data.y, data.reason);
+
+      if (data.reason === "GROUND HIT" || data.reason === "AIRBALL") {
+        playGameSound(this.scene, "bounce", .78);
+      }
+    });
+
+    this.listen("rim:hit", data => {
+      const match = this.scene.controlSystem?.state?.match;
+
+      if (data.code !== this.roomCode || data.currentLevel !== match?.currentLevel) return;
+
+      playGameSound(this.scene, "rim", .68);
+    });
+
+    this.listen("ball:bounced", data => {
+      const match = this.scene.controlSystem?.state?.match;
+
+      if (data.code !== this.roomCode || data.currentLevel !== match?.currentLevel) return;
+
+      playGameSound(this.scene, "bounce", .78);
     });
 
     this.listen("pass:completed", data => {
@@ -90,6 +110,7 @@ export class NetworkSystem {
 
       const receiver = this.scene.players[data.to];
 
+      if (data.from !== data.to) playGameSound(this.scene, "catch", .72);
       if (receiver && data.points > 0) this.scene.showPassEffect(receiver.x, receiver.y, data.points);
     });
 
@@ -101,7 +122,6 @@ export class NetworkSystem {
     });
   }
 
-  /* Send Events */
 
   emit(event, payload = {}, volatile = false) {
     if (!this.socket?.connected) return false;
@@ -113,13 +133,11 @@ export class NetworkSystem {
     return true;
   }
 
-  /* Direction */
 
   sendDirection(playerIndex, direction) {
     return this.emit("player:direction", { playerIndex, direction });
   }
 
-  /* Aim */
 
   sendAim() {
     const scene = this.scene;
@@ -144,7 +162,6 @@ export class NetworkSystem {
     }, true);
   }
 
-  /* Throw */
 
   requestThrow(payload) {
     if (this.pendingThrow || !this.socket?.connected) return false;
@@ -170,7 +187,6 @@ export class NetworkSystem {
     }
   }
 
-  /* Cleanup */
 
   destroy() {
     for (const { event, handler } of this.listeners) {

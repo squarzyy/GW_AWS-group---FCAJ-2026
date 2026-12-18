@@ -1,6 +1,5 @@
 export function registerRankRoutes({ app, rankRepository, requireAuth, asyncRoute }) {
 
-  /* Multiplayer Leaderboard */
 
   app.get("/api/leaderboard/multiplayer", requireAuth, asyncRoute(async (req, res) => {
     const requestedLimit = Number(req.query.limit ?? 100);
@@ -18,7 +17,6 @@ export function registerRankRoutes({ app, rankRepository, requireAuth, asyncRout
     });
   }));
 
-  /* Personal Multiplayer Rank */
 
   app.get("/api/rank/me", requireAuth, asyncRoute(async (req, res) => {
     const player = await rankRepository.getPlayerRank(req.auth.sub);

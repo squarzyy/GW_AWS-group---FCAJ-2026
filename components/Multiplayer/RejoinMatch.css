@@ -1,5 +1,3 @@
-/* REJOIN MATCH — PASS ME BRO */
-
 #rejoin-match-section {
   width: 100%;
   margin-bottom: 24px;
@@ -15,8 +13,6 @@
   box-shadow: 0 8px 30px #0003;
   box-sizing: border-box;
 }
-
-/* HEADER */
 
 .rj-header {
   display: flex;
@@ -53,8 +49,6 @@
   font-weight: 900;
   letter-spacing: 1.5px;
 }
-
-/* ROOM INFORMATION */
 
 .rj-main {
   display: flex;
@@ -102,8 +96,6 @@
   line-height: 1.6;
 }
 
-/* RECONNECT TIMER */
-
 .rj-timer {
   flex-shrink: 0;
   padding: 12px 18px;
@@ -138,14 +130,14 @@
   width: 100%;
   height: 100%;
   background: #ffc43c;
-  transition: width .12s linear, background .2s;
+  transition:
+    width 0.12s linear,
+    background 0.2s;
 }
 
 #rj-progress-fill.rj-urgent {
   background: #fb7185;
 }
-
-/* MATCH STATS */
 
 .rj-stats {
   display: grid;
@@ -186,8 +178,6 @@
   line-height: 1;
 }
 
-/* SQUAD */
-
 .rj-squad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -213,6 +203,31 @@
   image-rendering: pixelated;
   user-select: none;
   pointer-events: none;
+}
+
+.rj-bro-1 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(165deg) brightness(0.9)
+    drop-shadow(3px 4px 0 #0005);
+}
+.rj-bro-2 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(345deg) brightness(0.9)
+    drop-shadow(3px 4px 0 #0005);
+}
+.rj-bro-3 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(220deg) brightness(0.9)
+    drop-shadow(3px 4px 0 #0005);
+}
+.rj-bro-4 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(185deg) brightness(0.9)
+    drop-shadow(3px 4px 0 #0005);
+}
+.rj-bro-5 img {
+  filter: sepia(0.9) saturate(2.5) hue-rotate(75deg) brightness(0.8)
+    drop-shadow(3px 4px 0 #0005);
+}
+.rj-bro-6 img {
+  filter: sepia(1) saturate(3.5) hue-rotate(275deg) brightness(0.9)
+    drop-shadow(3px 4px 0 #0005);
 }
 
 .rj-player > div {
@@ -247,7 +262,7 @@
 }
 
 .rj-player-offline img {
-  opacity: .5;
+  opacity: 0.5;
   filter: grayscale(1);
 }
 
@@ -255,16 +270,12 @@
   color: #fb7185;
 }
 
-/* MATCH ACTIONS */
-
 .rj-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   width: 100%;
 }
-
-/* SHARED BUTTON STYLES */
 
 .rj-button,
 .rj-forfeit-button {
@@ -282,7 +293,10 @@
   letter-spacing: 2px;
   cursor: pointer;
   box-sizing: border-box;
-  transition: background .2s, box-shadow .2s, opacity .2s;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    opacity 0.2s;
 }
 
 .rj-button svg,
@@ -294,7 +308,7 @@
 
 .rj-button:disabled,
 .rj-forfeit-button:disabled {
-  opacity: .45;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -303,8 +317,6 @@
   outline: 2px solid #fff;
   outline-offset: -4px;
 }
-
-/* FORFEIT — LEFT */
 
 .rj-forfeit-button {
   background: linear-gradient(120deg, #b91c1c, #dc2626);
@@ -316,8 +328,6 @@
   background: #ef4444;
   box-shadow: 0 0 20px #ef444433;
 }
-
-/* REJOIN — RIGHT */
 
 .rj-button {
   background: #ffc43c;
@@ -338,8 +348,6 @@
   box-shadow: 0 0 20px #ffc43c33;
 }
 
-/* FORFEIT WARNING */
-
 .rj-warning {
   margin: 12px 0 0;
   color: #8996b3;
@@ -347,8 +355,6 @@
   line-height: 1.5;
   text-align: center;
 }
-
-/* RESPONSIVE */
 
 @media (max-width: 650px) {
   .rj-card {

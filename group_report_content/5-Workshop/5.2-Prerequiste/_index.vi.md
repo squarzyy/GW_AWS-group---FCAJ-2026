@@ -24,7 +24,7 @@ Dự án sử dụng **Asia Pacific (Singapore) Region (`ap-southeast-1`)**. Cá
 
 Các tài nguyên AWS đã được khởi tạo trong quá trình triển khai P.M.B. Vì vậy, phần này tập trung vào việc kiểm tra môi trường hiện có thay vì tạo thêm các tài nguyên trùng lặp.
 
-![AWS Region Singapore](/images/5-Workshop/5.2-Prerequisite/region.png)
+<img width="1917" height="927" alt="region" src="https://github.com/user-attachments/assets/2623f2ad-3578-4d4b-ab26-412dfa455190" />
 
 #### Tài khoản và công cụ
 
@@ -175,7 +175,7 @@ Role được gắn các policy sau:
 
 Role này được gắn trực tiếp vào EC2 instance `PMB-Backend-Server`. Các quyền của role phục vụ hoạt động của instance và được quản lý riêng biệt với quyền của IAM identity sử dụng bởi người triển khai.
 
-![PMB EC2 IAM Role](/images/5-Workshop/5.2-Prerequisite/iam-role.png)
+<img width="1917" height="927" alt="region" src="https://github.com/user-attachments/assets/2d7c595e-afb1-40ca-81c8-80e98b624b2a" />
 
 #### Chuẩn bị môi trường phát triển cục bộ (Tùy chọn)
 

@@ -37,4 +37,4 @@ Amazon CloudWatch monitors EC2 performance metrics and collects backend logs thr
 
 The following diagram illustrates the P.M.B deployment architecture:
 
-![P.M.B AWS Architecture](/images/5-Workshop/5.1-Workshop-overview/architecture.png)
+<img width="3415" height="2099" alt="architecture" src="https://github.com/user-attachments/assets/1e861947-ed33-416a-96b4-65d2c30dc191" />

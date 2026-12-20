@@ -24,7 +24,7 @@ The project uses **Asia Pacific (Singapore) Region (`ap-southeast-1`)**. The fol
 
 The AWS resources have already been provisioned for the P.M.B project. Therefore, this section focuses on verifying the existing environment rather than creating duplicate resources.
 
-![AWS Region Singapore](/images/5-Workshop/5.2-Prerequisite/region.png)
+<img width="1917" height="927" alt="region" src="https://github.com/user-attachments/assets/15bf3c4a-12b0-40e9-8ad0-ef9f98ed51b7" />
 
 #### Account & Tools
 
@@ -173,7 +173,7 @@ The role has the following attached policies:
 
 The role is attached to the `PMB-Backend-Server` instance. Its permissions are separate from the permissions assigned to the IAM identity used by the developer.
 
-![PMB EC2 IAM Role](/images/5-Workshop/5.2-Prerequisite/iam-role.png)
+<img width="1917" height="931" alt="iam-role" src="https://github.com/user-attachments/assets/e3ef6391-4bc1-4889-8626-1f0733b5fc0a" />
 
 #### Local Development Setup (Optional)
 

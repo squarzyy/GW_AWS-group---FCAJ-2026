@@ -36,9 +36,11 @@ Amazon CloudWatch Logs lưu trữ application logs được thu thập từ Back
 
 Log group `/pmb/backend` được cấu hình thời gian lưu trữ là 7 ngày. Log stream sử dụng EC2 instance ID để xác định nguồn phát sinh log.
 
+<img width="1917" height="927" alt="cloudwatch-log-group" src="https://github.com/user-attachments/assets/fc77e2b1-df70-4add-b1ac-27edfb9a0309" />
+
 Các log được thu thập bao gồm thông báo khởi động Backend, quá trình khởi tạo Room Manager và các sự kiện multiplayer của ứng dụng. Những dữ liệu này giúp kiểm tra hoạt động của Backend và hỗ trợ xử lý sự cố khi ứng dụng phát sinh hành vi bất thường.
 
-<img width="1917" height="927" alt="cloudwatch-log-group" src="https://github.com/user-attachments/assets/10643fe9-4400-48b7-8903-ddaef4fa280a" />
+<img width="1917" height="927" alt="cloudwatch-log-stream" src="https://github.com/user-attachments/assets/3fdce224-cc3e-404e-a3b1-1631d998ccaa" />
 
 #### EC2 Monitoring Metrics
 

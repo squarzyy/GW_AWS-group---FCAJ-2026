@@ -129,7 +129,7 @@ Kích hoạt service tự động khởi chạy khi EC2 instance khởi động:
 sudo systemctl enable pmb-backend.service
 ```
 
-![P.M.B Backend Service](/images/5-Workshop/5.3-Deploy-Backend-EC2/backend-service.png)
+<img width="1917" height="226" alt="backend-service" src="https://github.com/user-attachments/assets/cf82ee9f-237c-48b2-985c-76b41ea5f763" />
 
 #### Kiểm tra hoạt động của Backend
 
@@ -167,6 +167,6 @@ https://d33idfqhytfp33.cloudfront.net/api/health
 
 Response thành công xác nhận yêu cầu có thể đi qua CloudFront distribution và đến backend.
 
-![P.M.B Backend Health Check](/images/5-Workshop/5.3-Deploy-Backend-EC2/backend-health.png)
+<img width="1917" height="316" alt="backend-health" src="https://github.com/user-attachments/assets/7c2ec69f-eb61-4b9d-b688-b8b5297f6650" />
 
 Sau khi hoàn thành các bước kiểm tra, backend P.M.B đã sẵn sàng tiếp nhận các yêu cầu từ ứng dụng. Các phần tiếp theo sẽ trình bày cách lưu trữ frontend trên Amazon S3 và cấu hình Amazon CloudFront để kết nối frontend với backend.

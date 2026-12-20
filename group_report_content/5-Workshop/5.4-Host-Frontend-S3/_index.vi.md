@@ -42,11 +42,11 @@ Bucket được giữ ở chế độ private bằng cách bật S3 Block Public
 
 Hình ảnh bên dưới minh họa S3 bucket được sử dụng để lưu trữ frontend P.M.B.
 
-![Cấu hình S3 Bucket](/images/5-Workshop/5.4-Host-Frontend-S3/s3-bucket.png)
+<img width="1917" height="928" alt="s3-bucket" src="https://github.com/user-attachments/assets/f03a36fd-9e1f-4623-82da-d9612fcbd8cd" />
 
 Các thiết lập bảo vệ quyền truy cập công khai của bucket được thể hiện bên dưới. Block Public Access được duy trì ở trạng thái bật để ngăn truy cập công khai trực tiếp vào S3 bucket.
 
-![Cấu hình quyền truy cập S3 Bucket](/images/5-Workshop/5.4-Host-Frontend-S3/s3-permissions.png)
+<img width="1917" height="927" alt="s3-permissions" src="https://github.com/user-attachments/assets/f7645738-0e89-4459-a02f-9d3e5fef5112" />
 
 Sau khi chuẩn bị bản build production, tải nội dung bên trong thư mục `dist` lên S3 bucket theo các bước sau:
 
@@ -73,6 +73,6 @@ Bucket cần có tệp frontend chính `index.html` cùng các thư mục tài n
 
 Hình ảnh bên dưới minh họa danh sách các tệp frontend đã được tải lên S3 bucket.
 
-![Các tệp Frontend đã tải lên S3](/images/5-Workshop/5.4-Host-Frontend-S3/s3-file-list.png)
+<img width="1917" height="931" alt="s3-file-list" src="https://github.com/user-attachments/assets/986f92cc-44cc-47d6-86fb-3919e0293430" />
 
 Do bucket được cấu hình ở chế độ private, việc truy cập trực tiếp URL của từng object khi không có quyền truy cập không phải là phương pháp phù hợp để kiểm tra website. Frontend sẽ được truy cập thông qua CloudFront distribution, nội dung này sẽ được trình bày trong phần tiếp theo.

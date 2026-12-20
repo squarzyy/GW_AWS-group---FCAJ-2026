@@ -42,11 +42,11 @@ The bucket remains private by keeping S3 Block Public Access enabled. CloudFront
 
 The following screenshot shows the S3 bucket used to host the P.M.B frontend.
 
-![S3 Bucket Configuration](/images/5-Workshop/5.4-Host-Frontend-S3/s3-bucket.png)
+<img width="1917" height="928" alt="s3-bucket" src="https://github.com/user-attachments/assets/64095d49-990b-44e5-a082-55a1e3722942" />
 
 The bucket's public access protection settings are shown below. Block Public Access remains enabled to prevent direct public access to the S3 bucket.
 
-![S3 Bucket Permissions](/images/5-Workshop/5.4-Host-Frontend-S3/s3-permissions.png)
+<img width="1917" height="927" alt="s3-permissions" src="https://github.com/user-attachments/assets/fd53ff8b-33de-4f62-928a-fedee6c45ca6" />
 
 After preparing the production build, upload the contents of the local `dist` directory to the S3 bucket:
 
@@ -71,6 +71,6 @@ After the upload completes, open the S3 bucket's **Objects** tab and verify that
 
 The bucket should contain the frontend entry file `index.html` and its associated asset directories, such as JavaScript, CSS, and image files.
 
-![Uploaded Frontend Files](/images/5-Workshop/5.4-Host-Frontend-S3/s3-file-list.png)
+<img width="1917" height="931" alt="s3-file-list" src="https://github.com/user-attachments/assets/0c2cff78-f3d4-4321-8570-6989f63d1a73" />
 
 Because the bucket is private, opening its object URLs directly without authorized access is not the expected way to test the website. The frontend will be accessed through the CloudFront distribution, which is covered in the next section.

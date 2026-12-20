@@ -129,8 +129,7 @@ To enable automatic startup when the instance boots:
 ```bash
 sudo systemctl enable pmb-backend.service
 ```
-
-![P.M.B Backend Service](/images/5-Workshop/5.3-Deploy-Backend-EC2/backend-service.png)
+<img width="1917" height="226" alt="backend-service" src="https://github.com/user-attachments/assets/6d5e9ef2-9be5-408d-b554-8de3655a5ee9" />
 
 #### Backend Verification
 
@@ -168,6 +167,6 @@ https://d33idfqhytfp33.cloudfront.net/api/health
 
 A successful response confirms that the request can reach the backend through the CloudFront distribution.
 
-![P.M.B Backend Health Check](/images/5-Workshop/5.3-Deploy-Backend-EC2/backend-health.png)
+<img width="1917" height="316" alt="backend-health" src="https://github.com/user-attachments/assets/c687902e-39a7-4d20-aa9b-a373516f4af8" />
 
 After completing these checks, the P.M.B backend is ready to receive application requests. The following sections describe how to host the frontend on Amazon S3 and configure Amazon CloudFront to connect the frontend with the backend.

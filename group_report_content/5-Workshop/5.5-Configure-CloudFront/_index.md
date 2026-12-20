@@ -27,7 +27,7 @@ The distribution uses the following configuration:
 
 The default root object is configured as `index.html`, allowing users to access the frontend through the distribution domain. All behaviors use the `Redirect HTTP to HTTPS` viewer protocol policy to ensure that HTTP requests are redirected to HTTPS.
 
-![CloudFront Distribution Overview](/images/5-Workshop/5.5-Configure-CloudFront/cloudfront-overview.png)
+<img width="1917" height="930" alt="cloudfront-overview" src="https://github.com/user-attachments/assets/f25e5b5f-74a2-468a-9dd4-24f0a0dbc4c8" />
 
 #### Origin Configuration
 
@@ -44,7 +44,7 @@ The EC2 origin points to the P.M.B backend server, where the Node.js application
 
 No origin groups are configured. CloudFront selects the appropriate origin based on the incoming request path and its associated cache behavior.
 
-![CloudFront Origins Configuration](/images/5-Workshop/5.5-Configure-CloudFront/cloudfront-origins.png)
+<img width="1917" height="927" alt="cloudfront-origins" src="https://github.com/user-attachments/assets/a30c4bd4-5b09-4f88-a91f-4e240e105dfe" />
 
 #### Cache Behaviors and Request Routing
 
@@ -66,6 +66,6 @@ The default behavior routes all other requests to the S3 origin. It uses the `Ma
 
 No response headers policies are configured for these behaviors.
 
-![CloudFront Cache Behaviors](/images/5-Workshop/5.5-Configure-CloudFront/cloudfront-behaviors.png)
+<img width="1917" height="930" alt="cloudfront-behaviors" src="https://github.com/user-attachments/assets/6e889d46-8c41-462c-8cb4-3be4b56acfff" />
 
 With this configuration, CloudFront provides a unified HTTPS entry point for the P.M.B application. Static frontend files are delivered from Amazon S3, while API and Socket.IO requests are forwarded to the backend running on Amazon EC2.

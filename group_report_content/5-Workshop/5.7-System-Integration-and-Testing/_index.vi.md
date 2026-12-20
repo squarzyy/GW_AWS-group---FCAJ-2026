@@ -22,9 +22,9 @@ Kiểm tra giao diện P.M.B có tải thành công hay không. Sau đó truy c�
 
 Nếu health check thành công, điều đó xác nhận request có thể đi qua CloudFront đến Backend.
 
-![Giao diện trang chủ P.M.B](/images/5-Workshop/5.7-System-Integration-and-Testing/frontend-homepage.png)
+<img width="1917" height="1078" alt="frontend-homepage" src="https://github.com/user-attachments/assets/9e6028fa-cadb-4cda-a54d-5c58157a0795" />
 
-![Kiểm tra trạng thái Backend API](/images/5-Workshop/5.7-System-Integration-and-Testing/api-health-check.png)
+<img width="1917" height="1078" alt="api-health-check" src="https://github.com/user-attachments/assets/8273237b-8b45-4659-a98b-369c06c92b25" />
 
 ### 2. Kiểm thử Socket.IO và chế độ Multiplayer
 
@@ -40,7 +40,7 @@ Quá trình kiểm thử tập trung vào các luồng Multiplayer chính:
 
 Các bước này giúp kiểm tra khả năng giao tiếp giữa trò chơi chạy trên trình duyệt và Socket.IO Backend.
 
-![Giao diện chơi Multiplayer của P.M.B](/images/5-Workshop/5.7-System-Integration-and-Testing/multiplayer-gameplay.png)
+<img width="1917" height="1078" alt="multiplayer-gameplay" src="https://github.com/user-attachments/assets/f02c2f96-010d-49bd-a8cb-48ec2c513bc1" />
 
 ### 3. Kiểm tra Log trên CloudWatch
 
@@ -50,6 +50,6 @@ Log Group `/pmb/backend` thu thập log từ systemd unit `pmb-backend.service`.
 
 Việc kiểm tra các sự kiện này giúp xác minh Backend đang hoạt động và xử lý các tương tác Multiplayer.
 
-![Log kiểm thử Backend trên CloudWatch](/images/5-Workshop/5.7-System-Integration-and-Testing/cloudwatch-test-logs.png)
+<img width="1917" height="928" alt="cloudwatch-test-logs" src="https://github.com/user-attachments/assets/7a25139d-0ed5-47a5-9c4f-59ced5964653" />
 
 Các bài kiểm thử tích hợp giúp xác minh cách Frontend, Backend và các thành phần giám sát phối hợp với nhau trong hệ thống P.M.B.

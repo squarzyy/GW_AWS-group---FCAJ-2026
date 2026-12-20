@@ -27,7 +27,7 @@ Distribution được cấu hình với các thông tin sau:
 
 Default root object được thiết lập là `index.html`, cho phép người dùng truy cập giao diện thông qua domain của Distribution. Cả ba Cache Behaviors đều sử dụng chính sách `Redirect HTTP to HTTPS`, đảm bảo các request HTTP được chuyển hướng sang HTTPS.
 
-![CloudFront Distribution Overview](/images/5-Workshop/5.5-Configure-CloudFront/cloudfront-overview.png)
+<img width="1917" height="930" alt="cloudfront-overview" src="https://github.com/user-attachments/assets/83ec6b27-f180-4c85-86ed-451949042720" />
 
 #### Cấu hình Origins
 
@@ -44,7 +44,7 @@ EC2 Origin trỏ đến máy chủ Backend của P.M.B, nơi ứng dụng Node.j
 
 Distribution không sử dụng Origin Groups. CloudFront lựa chọn Origin phù hợp dựa trên đường dẫn của request và Cache Behavior tương ứng.
 
-![CloudFront Origins Configuration](/images/5-Workshop/5.5-Configure-CloudFront/cloudfront-origins.png)
+<img width="1917" height="927" alt="cloudfront-origins" src="https://github.com/user-attachments/assets/b9a32267-d62d-4eed-bd1c-83f989e27968" />
 
 #### Cấu hình Cache Behaviors và định tuyến Request
 
@@ -66,6 +66,6 @@ Default Behavior định tuyến tất cả các request còn lại đến S3 Or
 
 Không có Response Headers Policy nào được cấu hình cho ba Behaviors này.
 
-![CloudFront Cache Behaviors](/images/5-Workshop/5.5-Configure-CloudFront/cloudfront-behaviors.png)
+<img width="1917" height="930" alt="cloudfront-behaviors" src="https://github.com/user-attachments/assets/e85d6ddb-4c51-4daf-9939-58b4bc3b5fc0" />
 
 Với cấu hình trên, CloudFront cung cấp một HTTPS endpoint thống nhất cho ứng dụng P.M.B. Các tệp frontend tĩnh được phân phối từ Amazon S3, trong khi các request API và Socket.IO được chuyển tiếp đến Backend chạy trên Amazon EC2.

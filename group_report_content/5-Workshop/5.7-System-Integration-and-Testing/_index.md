@@ -22,9 +22,9 @@ Verify that the P.M.B frontend loads correctly. Then access the backend health e
 
 A successful health check confirms that requests can pass through CloudFront to the backend service.
 
-![P.M.B frontend homepage](/images/5-Workshop/5.7-System-Integration-and-Testing/frontend-homepage.png)
+<img width="1917" height="1078" alt="frontend-homepage" src="https://github.com/user-attachments/assets/6d2d9cf0-1033-4036-b745-b30aa90d5268" />
 
-![Backend API health check](/images/5-Workshop/5.7-System-Integration-and-Testing/api-health-check.png)
+<img width="1917" height="1078" alt="api-health-check" src="https://github.com/user-attachments/assets/aa96b5c4-5d03-466a-a288-b367e4539f05" />
 
 ### 2. Socket.IO and Multiplayer Testing
 
@@ -40,7 +40,7 @@ The integration test covers the main multiplayer flow:
 
 These tests help verify communication between the browser-based game and the Socket.IO backend.
 
-![P.M.B multiplayer gameplay](/images/5-Workshop/5.7-System-Integration-and-Testing/multiplayer-gameplay.png)
+<img width="1917" height="1078" alt="multiplayer-gameplay" src="https://github.com/user-attachments/assets/64eda3e9-f1ba-4397-96ab-ed92606a013b" />
 
 ### 3. CloudWatch Log Verification
 
@@ -50,6 +50,6 @@ The `/pmb/backend` log group collects logs from the `pmb-backend.service` system
 
 Reviewing these events helps verify that the backend is running and processing multiplayer interactions.
 
-![Backend integration test logs](/images/5-Workshop/5.7-System-Integration-and-Testing/cloudwatch-test-logs.png)
+<img width="1917" height="928" alt="cloudwatch-test-logs" src="https://github.com/user-attachments/assets/5ba5c691-a6e3-4a2c-a2d9-314ba2a72d4f" />
 
 The integration tests demonstrate how the deployed frontend, backend, and monitoring components work together as part of the P.M.B system.

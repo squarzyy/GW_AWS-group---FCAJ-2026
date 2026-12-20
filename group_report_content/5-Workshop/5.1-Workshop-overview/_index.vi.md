@@ -37,4 +37,4 @@ Amazon CloudWatch giám sát các chỉ số hiệu năng của EC2 và thu th�
 
 Sơ đồ dưới đây minh họa kiến trúc triển khai AWS của dự án P.M.B:
 
-![Kiến trúc AWS của P.M.B](/images/5-Workshop/5.1-Workshop-overview/architecture.png)
+<img width="3415" height="2099" alt="architecture" src="https://github.com/user-attachments/assets/81327620-ae00-454a-9cb5-e17d51a32e51" />
